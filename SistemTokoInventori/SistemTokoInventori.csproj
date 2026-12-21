@@ -4,10 +4,10 @@
   <PropertyGroup>
     <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
     <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
-    <ProjectGuid>{8F4A7C21-93B5-4E1D-A6C8-2D9E0B7F3A55}</ProjectGuid>
+    <ProjectGuid>{C3D4E5F6-7A8B-4C9D-9E1F-2A3B4C5D6E7F}</ProjectGuid>
     <OutputType>WinExe</OutputType>
-    <RootNamespace>TBLuwes</RootNamespace>
-    <AssemblyName>TBLuwes</AssemblyName>
+    <RootNamespace>SistemTokoInventori</RootNamespace>
+    <AssemblyName>SistemTokoInventori</AssemblyName>
     <TargetFrameworkVersion>v4.7.2</TargetFrameworkVersion>
     <FileAlignment>512</FileAlignment>
     <Deterministic>true</Deterministic>
@@ -43,35 +43,25 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="ConnectionManager.cs" />
-    <Compile Include="FormBarang.cs">
-      <SubType>Form</SubType>
-    </Compile>
-    <Compile Include="FormKasir.cs">
-      <SubType>Form</SubType>
-    </Compile>
-    <Compile Include="FormLaporan.cs">
-      <SubType>Form</SubType>
-    </Compile>
-    <Compile Include="FormMenu.cs">
-      <SubType>Form</SubType>
-    </Compile>
-    <Compile Include="Ui.cs" />
-    <Compile Include="FormSupplier.cs">
-      <SubType>Form</SubType>
-    </Compile>
+    <Compile Include="FormDetailEntri.cs" />
+    <Compile Include="FormDetailTransaksi.cs" />
+    <Compile Include="FormItem.cs" />
+    <Compile Include="FormItemEntri.cs" />
+    <Compile Include="FormMenu.cs" />
+    <Compile Include="FormPelanggan.cs" />
+    <Compile Include="FormPelangganEntri.cs" />
+    <Compile Include="FormSupplier.cs" />
+    <Compile Include="FormSupplierEntri.cs" />
+    <Compile Include="FormTransaksi.cs" />
+    <Compile Include="FormTransaksiEntri.cs" />
     <Compile Include="Program.cs" />
+    <Compile Include="Ui.cs" />
   </ItemGroup>
   <ItemGroup>
     <None Include="App.config" />
   </ItemGroup>
   <ItemGroup>
-    <None Include="DB_Barang.db">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </None>
-    <None Include="DB_Supplier.db">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </None>
-    <None Include="DB_Transaksi.db">
+    <None Include="Toko.db">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
     <None Include="libs\x86\SQLite.Interop.dll">
@@ -82,10 +72,6 @@
       <Link>x64\SQLite.Interop.dll</Link>
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
-  </ItemGroup>
-  <ItemGroup>
-    <Folder Include="x64\" />
-    <Folder Include="x86\" />
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
 </Project>
