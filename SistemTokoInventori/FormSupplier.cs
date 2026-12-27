@@ -10,7 +10,8 @@ namespace SistemTokoInventori
     {
         private DataGridView dgv;
         private TextBox txtCari;
-        private ToolStripStatusLabel lblInfo;
+        private Label lblKosong;
+        private Ui.StatusBar status;
         private SQLiteConnection conn;
 
         public FormSupplier()
@@ -22,17 +23,18 @@ namespace SistemTokoInventori
             FormBorderStyle = FormBorderStyle.FixedSingle;
             MaximizeBox = false;
 
-            Ui.Header(this, "Supplier", "form list — pemasok material bangunan");
+            Ui.Header(this, "Supplier", "Form list · pemasok material bangunan");
 
             Controls.Add(new Label { Text = "Cari:", Location = new Point(16, 76), AutoSize = true });
-            txtCari = new TextBox { Location = new Point(60, 72), Width = 220 };
+            txtCari = new TextBox { Location = new Point(60, 73), Width = 220 };
+            Ui.Petunjuk(txtCari, "Nama supplier atau kontak");
             txtCari.TextChanged += (s, e) => Muat();
             Controls.Add(txtCari);
 
             var btnTambah = new Button { Text = "Tambah", Location = new Point(300, 70), Width = 90, Height = 30 };
             var btnUbah = new Button { Text = "Ubah", Location = new Point(396, 70), Width = 90, Height = 30 };
             var btnHapus = new Button { Text = "Hapus", Location = new Point(492, 70), Width = 90, Height = 30 };
-            Ui.Tombol(btnTambah, true); Ui.Tombol(btnUbah); Ui.Tombol(btnHapus);
+            Ui.Tombol(btnTambah, true); Ui.Tombol(btnUbah); Ui.TombolHapus(btnHapus);
             btnTambah.Click += (s, e) => BukaEntri(0);
             btnUbah.Click += (s, e) => BukaEntri(IdTerpilih());
             btnHapus.Click += (s, e) => Hapus();
@@ -41,28 +43,44 @@ namespace SistemTokoInventori
             dgv = new DataGridView { Location = new Point(16, 112), Size = new Size(788, 320) };
             Ui.Tabel(dgv);
             dgv.CellDoubleClick += (s, e) => { if (e.RowIndex >= 0) BukaEntri(IdTerpilih()); };
+            dgv.DataBindingComplete += (s, e) => AturKolom();
             Controls.Add(dgv);
+            lblKosong = Ui.Kosong(dgv);
 
-            var status = new StatusStrip();
-            lblInfo = new ToolStripStatusLabel { Text = "0 data" };
-            status.Items.Add(lblInfo);
-            Controls.Add(status);
+            status = new Ui.StatusBar(this, Ui.PintasanList);
+            Ui.PolaList(this, dgv, txtCari, btnTambah, btnUbah, btnHapus);
 
             conn = ConnectionManager.Get();
             FormClosed += (s, e) => { try { conn.Close(); conn.Dispose(); } catch { } };
             Muat();
         }
 
+        private void AturKolom()
+        {
+            Ui.Kolom(dgv, "ID_Supplier", "ID", null, false, 40);
+            Ui.Kolom(dgv, "Nama_Supplier", "Nama Supplier", null, false, 170);
+            Ui.Kolom(dgv, "Kontak", "Kontak", null, false, 120);
+            Ui.Kolom(dgv, "Alamat", "Alamat", null, false, 150);
+            Ui.Kolom(dgv, "Jumlah_Barang", "Barang dipasok", "#,##0", true, 80);
+            Ui.Rapikan(dgv);
+        }
+
         private void Muat()
         {
-            string q = "SELECT ID_Supplier, Nama_Supplier, Kontak, Alamat FROM Supplier " +
-                       "WHERE Nama_Supplier LIKE @c OR Kontak LIKE @c ORDER BY ID_Supplier";
+            string q = "SELECT s.ID_Supplier, s.Nama_Supplier, s.Kontak, s.Alamat, " +
+                       "(SELECT COUNT(*) FROM Item i WHERE i.ID_Supplier = s.ID_Supplier) AS Jumlah_Barang FROM Supplier s " +
+                       "WHERE s.Nama_Supplier LIKE @c OR s.Kontak LIKE @c ORDER BY s.ID_Supplier";
             var da = new SQLiteDataAdapter(q, conn);
             da.SelectCommand.Parameters.AddWithValue("@c", "%" + txtCari.Text.Trim() + "%");
             var dt = new DataTable();
             da.Fill(dt);
             dgv.DataSource = dt;
-            lblInfo.Text = dt.Rows.Count + " data";
+            status.Info.Text = dt.Rows.Count + " supplier";
+
+            lblKosong.Visible = dt.Rows.Count == 0;
+            lblKosong.Text = txtCari.Text.Trim() == ""
+                ? "Belum ada supplier. Tekan Tambah (Ctrl+N) untuk mencatat pemasok pertama."
+                : "Tidak ada supplier yang cocok dengan \"" + txtCari.Text.Trim() + "\". Tekan Esc untuk menghapus pencarian.";
         }
 
         private int IdTerpilih()
@@ -75,7 +93,12 @@ namespace SistemTokoInventori
         {
             var f = new FormSupplierEntri(id);
             f.StartPosition = FormStartPosition.CenterParent;
-            if (f.ShowDialog(this) == DialogResult.OK) Muat();
+            if (f.ShowDialog(this) == DialogResult.OK)
+            {
+                Muat();
+                Ui.Pilih(dgv, "ID_Supplier", f.IdTersimpan);
+                status.Lapor((id == 0 ? "Ditambahkan: " : "Disimpan: ") + f.NamaTersimpan);
+            }
             f.Dispose();
         }
 
@@ -83,13 +106,21 @@ namespace SistemTokoInventori
         {
             int id = IdTerpilih();
             if (id == 0) { MessageBox.Show("Pilih data dulu."); return; }
-            if (MessageBox.Show("Hapus supplier ini?", "Konfirmasi", MessageBoxButtons.YesNo) != DialogResult.Yes) return;
-            var cmd = conn.CreateCommand();
-            cmd.CommandText = "DELETE FROM Supplier WHERE ID_Supplier=@id";
-            cmd.Parameters.AddWithValue("@id", id);
-            try { cmd.ExecuteNonQuery(); }
-            catch (SQLiteException) { MessageBox.Show("Supplier masih dipakai di tabel Item."); return; }
+            string nama = Convert.ToString(dgv.SelectedRows[0].Cells["Nama_Supplier"].Value);
+            long barang = Convert.ToInt64(ConnectionManager.Skalar(conn, null, "SELECT COUNT(*) FROM Item WHERE ID_Supplier=@p0", id));
+            if (barang > 0)
+            {
+                MessageBox.Show(nama + " masih memasok " + barang + " barang, jadi tidak bisa dihapus.\n" +
+                                "Ganti supplier barang-barang itu dulu di menu Barang.",
+                                "Tidak bisa dihapus", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+            if (MessageBox.Show("Hapus supplier \"" + nama + "\"? Data yang dihapus tidak bisa dikembalikan.", "Konfirmasi",
+                                MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
+            try { ConnectionManager.Jalankan(conn, null, "DELETE FROM Supplier WHERE ID_Supplier=@p0", id); }
+            catch (SQLiteException) { status.Lapor("Supplier masih dipakai di tabel Item.", false); return; }
             Muat();
+            status.Lapor("Dihapus: " + nama);
         }
     }
 }

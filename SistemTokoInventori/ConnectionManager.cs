@@ -24,6 +24,75 @@ namespace SistemTokoInventori
             return conn;
         }
 
+        // ---------- Aturan bisnis yang dipakai beberapa form ----------
+        // Total Transaksi = Σ Subtotal − Diskon (minimal 0); Kembalian = Bayar − Total;
+        // Poin didapat = Total / 10.000 (hanya pelanggan terdaftar).
+        // Stok berkurang saat barang masuk Detail_Transaksi dan kembali saat detail dihapus/diubah.
+        // Barang bertipe Jasa / NonInventori tidak punya stok.
+
+        public static object Skalar(SQLiteConnection conn, SQLiteTransaction tx, string sql, params object[] nilai)
+        {
+            using (var cmd = Perintah(conn, tx, sql, nilai)) return cmd.ExecuteScalar();
+        }
+
+        public static int Jalankan(SQLiteConnection conn, SQLiteTransaction tx, string sql, params object[] nilai)
+        {
+            using (var cmd = Perintah(conn, tx, sql, nilai)) return cmd.ExecuteNonQuery();
+        }
+
+        // Parameter ditulis @p0, @p1, ... sesuai urutan nilai
+        static SQLiteCommand Perintah(SQLiteConnection conn, SQLiteTransaction tx, string sql, object[] nilai)
+        {
+            var cmd = conn.CreateCommand();
+            cmd.Transaction = tx;
+            cmd.CommandText = sql;
+            for (int i = 0; i < nilai.Length; i++) cmd.Parameters.AddWithValue("@p" + i, nilai[i] ?? DBNull.Value);
+            return cmd;
+        }
+
+        public static void UbahStok(SQLiteConnection conn, SQLiteTransaction tx, object idItem, double delta)
+        {
+            Jalankan(conn, tx, "UPDATE Item SET Stok = Stok + @p1 WHERE ID_Item=@p0 " +
+                               "AND COALESCE(Tipe,'Fisik') NOT IN ('Jasa','NonInventori')", idItem, delta);
+        }
+
+        public static void UbahPoin(SQLiteConnection conn, SQLiteTransaction tx, object idPelanggan, long delta)
+        {
+            if (idPelanggan == null || idPelanggan == DBNull.Value || delta == 0) return;
+            // Saldo poin tidak pernah di bawah 0 (data contoh awal bisa saja tidak sinkron)
+            Jalankan(conn, tx, "UPDATE Pelanggan SET Poin = MAX(0, COALESCE(Poin,0) + @p1) WHERE ID_Pelanggan=@p0", idPelanggan, delta);
+        }
+
+        public static long PoinDari(decimal total, object idPelanggan)
+        {
+            if (idPelanggan == null || idPelanggan == DBNull.Value) return 0;
+            return (long)Math.Floor(total / 10000m);
+        }
+
+        // Hitung ulang Total, Kembalian, PoinDidapat satu transaksi dari detailnya,
+        // dan sesuaikan saldo poin pelanggan dengan selisih poin didapat.
+        public static void HitungUlangTransaksi(SQLiteConnection conn, SQLiteTransaction tx, object idTransaksi)
+        {
+            object idPelanggan = null; decimal diskon = 0, bayar = 0; long poinLama = 0;
+            using (var cmd = Perintah(conn, tx, "SELECT ID_Pelanggan, Diskon, Bayar, PoinDidapat FROM Transaksi WHERE ID_Transaksi=@p0",
+                                      new[] { idTransaksi }))
+            using (var r = cmd.ExecuteReader())
+            {
+                if (!r.Read()) return;
+                idPelanggan = r["ID_Pelanggan"];
+                diskon = Convert.ToDecimal(r["Diskon"] is DBNull ? 0 : r["Diskon"]);
+                bayar = Convert.ToDecimal(r["Bayar"] is DBNull ? 0 : r["Bayar"]);
+                poinLama = Convert.ToInt64(r["PoinDidapat"] is DBNull ? 0 : r["PoinDidapat"]);
+            }
+            decimal jumlah = Convert.ToDecimal(Skalar(conn, tx,
+                "SELECT COALESCE(SUM(Subtotal),0) FROM Detail_Transaksi WHERE ID_Transaksi=@p0", idTransaksi));
+            decimal total = Math.Max(0, jumlah - diskon);
+            long poinBaru = PoinDari(total, idPelanggan);
+            Jalankan(conn, tx, "UPDATE Transaksi SET Total=@p1, Kembalian=@p2, PoinDidapat=@p3 WHERE ID_Transaksi=@p0",
+                     idTransaksi, (double)total, (double)(bayar - total), poinBaru);
+            UbahPoin(conn, tx, idPelanggan, poinBaru - poinLama);
+        }
+
         private const string Skema = @"
 CREATE TABLE IF NOT EXISTS Pelanggan (
     ID_Pelanggan INTEGER PRIMARY KEY AUTOINCREMENT,
