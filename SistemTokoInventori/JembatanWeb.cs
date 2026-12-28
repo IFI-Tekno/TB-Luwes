@@ -16,6 +16,8 @@ namespace SistemTokoInventori
         private readonly string alamatFoto;
         private readonly Func<string, int, object> bukaLayar;   // membuka jendela WinForms (diisi LapisanWeb)
 
+        private bool sedangBuka;
+
         // Diisi halaman web: true bila ada keranjang atau catatan yang belum disimpan (lihat LapisanWeb)
         public bool BelumDisimpan { get; private set; }
 
@@ -43,7 +45,13 @@ namespace SistemTokoInventori
 
         private object Proses(string aksi, Dictionary<string, object> d)
         {
-            if (aksi == "buka") return bukaLayar((string)d["nama"], (int)Angka(d, "id"));
+            if (aksi == "buka")
+            {
+                if (sedangBuka) return null;   // klik ganda tidak membuka dua jendela
+                sedangBuka = true;
+                try { return bukaLayar((string)d["nama"], (int)Angka(d, "id")); }
+                finally { sedangBuka = false; }
+            }
             if (aksi == "belumDisimpan") { BelumDisimpan = (bool)d["ada"]; return true; }
 
             if (Akun.Id == 0) throw new SalahIsian("Masuk dulu.");

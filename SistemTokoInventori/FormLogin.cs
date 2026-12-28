@@ -54,7 +54,7 @@ namespace SistemTokoInventori
             }
             catch (Exception ex)
             {
-                lblGalat.Text = Galat.Pesan(ex);
+                lblGalat.Text = Galat.Pesan(ex) + (IsKeyLocked(Keys.CapsLock) ? " Caps Lock sedang menyala." : "");
                 txtSandi.Clear();
                 txtSandi.Focus();
             }

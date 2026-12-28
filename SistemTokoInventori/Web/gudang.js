@@ -34,7 +34,8 @@ function keadaan() {
     stok[g.b] = (stok[g.b] || 0) + g.baik;
     cacat[g.b] = (cacat[g.b] || 0) + g.cacat;
   }
-  const dulu = barang.map(b => ({ ...b, stok: stok[b.id] || 0, cacat: cacat[b.id] || 0, slot: slotDari(stok[b.id] || 0, b), slotCacat: slotDari(cacat[b.id] || 0, b) }));
+  const bulat = x => Math.round((x || 0) * 100) / 100 + 0;   // + 0 mengubah -0 menjadi 0
+  const dulu = barang.map(b => ({ ...b, stok: bulat(stok[b.id]), cacat: bulat(cacat[b.id]), slot: slotDari(stok[b.id] || 0, b), slotCacat: slotDari(cacat[b.id] || 0, b) }));
   return { lampau: true, barang: dulu, rak: rak.map(r => ({ ...r, terisi: r.jenis === 'Bad stock' ? jumlahkan(dulu, 'slotCacat') : jumlahkan(dulu.filter(b => b.idRak === r.id), 'slot') })) };
 }
 
@@ -96,7 +97,7 @@ function kelompok(k) {
     return [...normal.map(r => ({ kunci: 'g' + r.id, judul: `${r.kode} ${TB.persenRak(r)}% ${r.nama}`, luas: r.kapasitas, ...isiKelompok(k.barang.filter(b => b.idRak === r.id), r.kapasitas) })).sort((a, b) => b.luas - a.luas), bad];
   const nama = [...new Set(k.barang.map(b => b[mode]))].map(n => {
     const isi = isiKelompok(k.barang.filter(b => b[mode] === n), 0);
-    return { kunci: 'g-' + n, judul: `${TB.kategori[n]?.[0] || n} · ${jumlahkan(isi.isi, 'luas')} slot`, luas: jumlahkan(isi.isi, 'luas'), ...isi };
+    return { kunci: 'n:' + n, judul: `${TB.kategori[n]?.[0] || n} · ${jumlahkan(isi.isi, 'luas')} slot`, luas: jumlahkan(isi.isi, 'luas'), ...isi };
   }).filter(g => g.luas).sort((a, b) => b.luas - a.luas);
   const kosong = jumlahkan(normal, 'kapasitas') - jumlahkan(normal, 'terisi');
   return [...nama, bad, ...(kosong > 0 ? [{ kunci: 'g-sisa', judul: 'Ruang kosong', luas: kosong, isi: [], sisa: kosong }] : [])];
@@ -215,10 +216,13 @@ function keHari(i) {
   $('waktu').value = i;
   tampil();
 }
-$('pilihTanggal').onchange = e => { const i = hari.indexOf(e.target.value); i < 0 ? TB.kabar(`Pilih tanggal antara ${TB.tanggal(hari[0], false)} dan hari ini.`, true) : keHari(i); };
+$('pilihTanggal').onchange = e => { const i = hari.indexOf(e.target.value); if (i < 0) { TB.kabar(`Pilih tanggal antara ${TB.tanggal(hari[0], false)} dan hari ini.`, true); tampil(); } else keHari(i); };
 $('tanggal').onclick = () => keHari(hari.length - 1);
 $('cari').oninput = () => tampilTabel(keadaan());
-$('btnCatat').onclick = () => bukaCatat('Masuk', dipilih);
+$('btnCatat').onclick = () => {
+  if (keadaan().lampau) { keHari(hari.length - 1); TB.kabar('Kembali ke sekarang. Catatan baru selalu untuk hari ini.'); }
+  bukaCatat('Masuk', dipilih);
+};
 $('btnBarang').onclick = async () => { await TB.buka('Barang'); muat(); };
 $('btnRak').onclick = async () => { await TB.buka('Rak'); muat(); };
 $('btnTutup').onclick = TB.tutup;

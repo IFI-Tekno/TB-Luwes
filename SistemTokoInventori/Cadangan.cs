@@ -29,7 +29,7 @@ namespace SistemTokoInventori
             using (var dlg = new OpenFileDialog { Filter = Filter })
             {
                 if (dlg.ShowDialog(induk) != DialogResult.OK) return "";
-                if (!Ui.Yakin("Ganti semua data sekarang dengan isi " + Path.GetFileName(dlg.FileName) + "?")) return "";
+                if (!Ui.Yakin("Ganti semua data sekarang dengan isi " + Path.GetFileName(dlg.FileName) + "? Setelah itu masuk lagi memakai akun yang ada di cadangan.")) return "";
                 string hasil = "Data dipulihkan. Data sebelumnya disimpan di folder cadangan, file " + Pulihkan(dlg.FileName) + ".";
                 Akun.Keluar();   // daftar penggunanya ikut berganti, jadi harus masuk lagi
                 using (var db = new Db())
@@ -63,10 +63,13 @@ namespace SistemTokoInventori
             {
                 Salin(asal, ConnectionManager.FileDb);
                 ConnectionManager.Siapkan();
+                using (var db = new Db()) Wajib(Akun.AdaPemilik(db), "Di cadangan ini tidak ada akun pemilik yang bisa masuk. Data sekarang tidak diubah.");
             }
-            catch (Exception)
+            catch (Exception ex)
             {
                 Salin(Path.Combine(folder, pengaman), ConnectionManager.FileDb);   // kembali ke data semula
+                ConnectionManager.Siapkan();
+                if (ex is SalahIsian) throw;
                 throw new SalahIsian("Isi cadangan ini tidak cocok dengan TB. Luwes. Data sekarang tidak diubah.");
             }
             return pengaman;

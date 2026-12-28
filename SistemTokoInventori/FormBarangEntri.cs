@@ -10,6 +10,7 @@ namespace SistemTokoInventori
     {
         private readonly TextBox txtNama;
         private readonly PictureBox picFoto;
+        private string satuanAwal;
         private string foto;       // nama file foto yang tersimpan
         private string fotoBaru;   // null = tidak diubah, "" = dihapus, selain itu file yang baru dipilih
 
@@ -51,6 +52,7 @@ namespace SistemTokoInventori
         protected override void Dimuat(Dictionary<string, object> data)
         {
             foto = (string)data["Gambar"];
+            satuanAwal = (string)data["Satuan"];
             TampilkanFoto();
         }
 
@@ -61,6 +63,8 @@ namespace SistemTokoInventori
             Wajib(!(data["ID_Rak"] is DBNull), "Pilih raknya dulu.");
             Wajib((decimal)data["IsiPerSlot"] >= 1, "Isi per slot minimal 1.");
             if (data["Satuan"] == null) data["Satuan"] = "pcs";
+            Wajib(Id == 0 || (string)data["Satuan"] == satuanAwal || db.Angka("SELECT COUNT(*) FROM Mutasi WHERE ID_Barang=@p0", Id) == 0
+                  || Ui.Yakin("Satuan diganti dari " + satuanAwal + " menjadi " + data["Satuan"] + ". Angka stok dan catatan lama tidak ikut dihitung ulang. Tetap ganti?"), "Satuan belum diganti.");
 
             if (string.IsNullOrEmpty(fotoBaru)) { if (fotoBaru == "") data["Gambar"] = null; return; }
             Wajib(new FileInfo(fotoBaru).Length <= GambarBarang.MaksUkuran, "Ukuran foto paling besar 10 MB.");

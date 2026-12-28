@@ -14,7 +14,8 @@ namespace SistemTokoInventori
 
         public static SQLiteConnection Buka(string file)
         {
-            var conn = new SQLiteConnection("Data Source=" + file + ";foreign keys=true");
+            // Builder dipakai supaya nama file yang berisi titik koma tidak terbaca sebagai pengaturan
+            var conn = new SQLiteConnection(new SQLiteConnectionStringBuilder { DataSource = file, ForeignKeys = true, DefaultTimeout = 5 }.ToString());
             conn.Open();
             return conn;
         }

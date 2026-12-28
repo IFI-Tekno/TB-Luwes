@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
+using System.Text.RegularExpressions;
 using System.Windows.Forms;
 
 namespace SistemTokoInventori
@@ -84,6 +85,7 @@ namespace SistemTokoInventori
         {
             Controls.Add(new Label { Text = label, Location = new Point(24, y + 3), Size = new Size(108, 22) });
             kontrol.SetBounds(134, y, lebar, 24);
+            kontrol.MouseWheel += (s, e) => ((HandledMouseEventArgs)e).Handled = true;   // roda mouse tidak mengganti pilihan tanpa sengaja
             Controls.Add(kontrol);
             return kontrol;
         }
@@ -125,16 +127,23 @@ namespace SistemTokoInventori
         private static object Baca(Control c)
         {
             if (c is NumericUpDown) return ((NumericUpDown)c).Value;
-            if (c is DateTimePicker) return ((DateTimePicker)c).Value.ToString("yyyy-MM-dd HH:mm");
+            if (c is DateTimePicker) return Ui.Waktu(((DateTimePicker)c).Value);
             if (c is ComboBox) return ((ComboBox)c).DataSource == null ? ((ComboBox)c).SelectedItem : ((ComboBox)c).SelectedValue;
-            return c.Text.Trim() == "" ? null : c.Text.Trim();   // kosong disimpan sebagai NULL
+            string teks = Rapikan(c.Text);
+            return teks == "" ? null : teks;   // kosong disimpan sebagai NULL
+        }
+
+        // "Semen  50kg" dan "Semen 50kg" + karakter tak kasat mata dianggap sama: karakter itu dibuang, spasi ganda menjadi satu
+        private static string Rapikan(string s)
+        {
+            return Regex.Replace(Regex.Replace(s, "[\u200B-\u200F\u202A-\u202E\u2060\uFEFF]", ""), "\\s+", " ").Trim();
         }
 
         private static void Tulis(Control c, object nilai)
         {
             if (nilai == null) return;
             if (c is NumericUpDown) ((NumericUpDown)c).Value = Math.Min(((NumericUpDown)c).Maximum, Math.Max(0, Convert.ToDecimal(nilai)));
-            else if (c is DateTimePicker) ((DateTimePicker)c).Value = DateTime.Parse((string)nilai);
+            else if (c is DateTimePicker) ((DateTimePicker)c).Value = Ui.Waktu((string)nilai);
             else if (c is ComboBox && ((ComboBox)c).DataSource != null) ((ComboBox)c).SelectedValue = nilai;
             else if (c is ComboBox) ((ComboBox)c).SelectedItem = nilai;
             else c.Text = nilai.ToString();

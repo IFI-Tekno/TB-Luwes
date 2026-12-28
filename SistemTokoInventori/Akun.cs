@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Security.Cryptography;
 
 namespace SistemTokoInventori
@@ -16,22 +17,29 @@ namespace SistemTokoInventori
         public static bool AdalahPemilik { get { return Id != 0 && Peran == Pemilik; } }
 
         private static int gagal;               // salah sandi berturut-turut
-        private static DateTime bolehLagi;      // setelah 5 kali salah, tunggu 30 detik
+        private static Stopwatch kunci;         // setelah 5 kali salah, tunggu 30 detik. Stopwatch tidak terpengaruh jam laptop
 
         public static void Masuk(Db db, string username, string sandi)
         {
             Wajib(username != "" && sandi != "", "Isi ID dan sandi.");
-            Wajib(DateTime.Now >= bolehLagi, "Terlalu banyak percobaan. Tunggu " + Math.Ceiling((bolehLagi - DateTime.Now).TotalSeconds) + " detik.");
+            double tunggu = kunci == null ? 0 : 30 - kunci.Elapsed.TotalSeconds;
+            Wajib(tunggu <= 0, "Terlalu banyak percobaan. Tunggu " + Math.Ceiling(tunggu) + " detik.");
 
             var p = db.Satu("SELECT * FROM Pengguna WHERE lower(Username)=lower(@p0)", username);
             if (p == null || !Cocok(sandi, (string)p["Sandi"]))
             {
-                if (++gagal >= 5) { gagal = 0; bolehLagi = DateTime.Now.AddSeconds(30); }
+                if (++gagal >= 5) { gagal = 0; kunci = Stopwatch.StartNew(); }
                 throw new SalahIsian("ID atau sandi salah.");   // sengaja tidak menyebut mana yang salah
             }
             Wajib((string)p["Status"] == "Aktif", "Akun ini dinonaktifkan. Hubungi pemilik.");
             gagal = 0;
             Id = (long)p["ID_Pengguna"]; Nama = (string)p["Nama"]; Peran = (string)p["Peran"];
+        }
+
+        // Dipakai sebelum memulihkan cadangan: harus ada yang masih bisa masuk sebagai pemilik
+        public static bool AdaPemilik(Db db)
+        {
+            return db.Angka("SELECT COUNT(*) FROM Pengguna WHERE Peran='Pemilik' AND Status='Aktif' AND length(Sandi)=69 AND substr(Sandi, 25, 1)=':'") > 0;
         }
 
         public static void Keluar() { Id = 0; Nama = Peran = null; }
@@ -51,7 +59,9 @@ namespace SistemTokoInventori
         private static bool Cocok(string sandi, string tersimpan)
         {
             string[] bagian = tersimpan.Split(':');
-            return bagian.Length == 2 && Hitung(sandi, Convert.FromBase64String(bagian[0])) == bagian[1];
+            try { return bagian.Length == 2 && Hitung(sandi, Convert.FromBase64String(bagian[0])) == bagian[1]; }
+            catch (ArgumentException) { return false; }   // sandi di database rusak
+            catch (FormatException) { return false; }
         }
 
         private static string Hitung(string sandi, byte[] garam)

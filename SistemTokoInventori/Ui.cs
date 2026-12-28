@@ -22,6 +22,10 @@ namespace SistemTokoInventori
         public static readonly Font Judul = new Font("Segoe UI", 14F, FontStyle.Bold);
 
         private static readonly CultureInfo Indonesia = new CultureInfo("id-ID");
+
+        // Tanggal di database selalu 2026-12-31 14:30, apa pun bahasa Windows-nya. Di Windows Indonesia jam biasanya ditulis 14.30.
+        public static string Waktu(DateTime t) { return t.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture); }
+        public static DateTime Waktu(string t) { return DateTime.ParseExact(t, "yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture); }
         public static string Rp(decimal v) { return "Rp " + v.ToString("#,##0", Indonesia); }
         public static string Angka(object v) { return Convert.ToDecimal(v).ToString("#,##0.##", Indonesia); }
 

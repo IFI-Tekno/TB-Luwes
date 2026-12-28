@@ -67,8 +67,10 @@ $('btnBelanja').onclick = () => {
 
 document.addEventListener('click', async e => {
   if (!e.target.dataset.salin) return;
-  await navigator.clipboard.writeText(pesanan(daftar.find(s => s.id == e.target.dataset.salin)));
-  e.target.textContent = 'Tersalin, tempel di WhatsApp';
+  try {
+    await navigator.clipboard.writeText(pesanan(daftar.find(s => s.id == e.target.dataset.salin)));
+    e.target.textContent = 'Tersalin, tempel di WhatsApp';
+  } catch { TB.kabar('Pesanan tidak bisa disalin. Coba klik sekali lagi.', true); }
 });
 </script>
 <script src="daftar.js"></script>

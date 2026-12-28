@@ -31,7 +31,7 @@ namespace SistemTokoInventori
             { KeluarBad, new[] { "Retur ke supplier", "Dimusnahkan", "Koreksi" } },
         };
 
-        public static string Sekarang { get { return DateTime.Now.ToString("yyyy-MM-dd HH:mm"); } }
+        public static string Sekarang { get { return Ui.Waktu(DateTime.Now); } }
         private static void Wajib(bool syarat, string pesan) { if (!syarat) throw new SalahIsian(pesan); }
 
         // ---------- Mencatat keluar masuk ----------
@@ -63,6 +63,11 @@ namespace SistemTokoInventori
             Wajib(jumlah > 0, "Jumlah harus lebih dari 0.");
             Wajib(jumlah == Math.Round(jumlah, 2), "Jumlah paling banyak 2 angka di belakang koma.");
             Wajib(jumlah <= MaksJumlah, "Jumlah terlalu besar. Periksa lagi jumlah nolnya.");
+
+
+            // Jam laptop mundur membuat urutan catatan kacau, jadi diberi tahu sebelum mencatat yang baru
+            string terakhir = (string)db.Satu("SELECT MAX(Tanggal) AS t FROM Mutasi")["t"];
+            Wajib(idLama != 0 || terakhir == null || string.CompareOrdinal(terakhir, Sekarang) <= 0, "Ada catatan bertanggal " + terakhir + ", padahal jam laptop " + Sekarang + ". Betulkan jam laptop, atau betulkan catatan itu.");
 
             var lama = db.Satu("SELECT COALESCE(SUM(baik), 0) AS baik, COALESCE(SUM(cacat), 0) AS cacat FROM v_Mutasi WHERE id=@p0 AND idBarang=@p1", idLama, idBarang);
             decimal stok = Desimal(b["stok"]) - Desimal(lama["baik"]), cacat = Desimal(b["cacat"]) - Desimal(lama["cacat"]);

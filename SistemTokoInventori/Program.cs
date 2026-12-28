@@ -1,5 +1,6 @@
 using System;
 using System.Data.SQLite;
+using System.Globalization;
 using System.Threading;
 using System.Windows.Forms;
 
@@ -10,6 +11,7 @@ namespace SistemTokoInventori
         [STAThread]
         static void Main()
         {
+            Thread.CurrentThread.CurrentCulture = new CultureInfo("id-ID", false);   // angka tampil 60.000 dan 2,5 di semua komputer
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             Application.ThreadException += (s, e) => MessageBox.Show(Galat.Pesan(e.Exception), "TB. Luwes");   // galat tak terduga tidak menutup aplikasi

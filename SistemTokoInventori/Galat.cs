@@ -37,6 +37,9 @@ namespace SistemTokoInventori
                 case SQLiteErrorCode.Full: return "Penyimpanan penuh. Data belum tersimpan.";
                 case SQLiteErrorCode.Corrupt:
                 case SQLiteErrorCode.NotADb: return "Toko.db rusak. Pulihkan dari cadangan.";
+                case SQLiteErrorCode.Error:
+                    if (ex.Message.Contains("no such table")) return "Toko.db hilang atau diganti saat aplikasi terbuka. Tutup lalu buka lagi aplikasinya.";
+                    goto default;
                 default: return "Database bermasalah: " + ex.Message;
             }
         }

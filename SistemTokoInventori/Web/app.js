@@ -25,7 +25,12 @@ const TB = {
   angka: v => (Number(v) || 0).toLocaleString('id-ID', { maximumFractionDigits: 2 }),
   tanggal: (s, jam = true) => new Date(s.replace(' ', 'T')).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) + (jam ? ', ' + s.slice(11, 16) : ''),
   // Angka yang diketik cara Indonesia: '1.000' = 1000, '1,5' = 1.5. NaN bila bukan angka.
-  baca: s => { s = s.trim().replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.'); return s === '' ? NaN : Number(s); },
+  // Hanya bentuk itu yang diterima: '-5', '1e3', '5 sak', dan '1,500' (lebih dari 2 desimal) ditolak.
+  baca(s) {
+    s = s.trim();
+    if (/^\d{1,3}(\.\d{3})+(,\d{1,2})?$/.test(s)) s = s.replaceAll('.', '');
+    return /^\d+([.,]\d{1,2})?$/.test(s) ? Number(s.replace(',', '.')) : NaN;
+  },
   // Teks dari pengguna dibersihkan dulu supaya tidak terbaca sebagai HTML
   esc: s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])),
 
@@ -41,7 +46,7 @@ const TB = {
   lencanaStok: b => !b.restok ? '' : b.stok <= 0 ? '<span class="lencana bahaya">Habis</span>' : '<span class="lencana waspada">Menipis</span>',
   kosong: teks => `<div class="kosong"><img src="ilustrasi/kosong.png" alt="">${teks}</div>`,
   inisial(nama, kelas = '') {
-    const huruf = nama.replace(/^(PT|CV|UD|Toko) /i, '').split(' ').slice(0, 2).map(k => k[0]).join('').toUpperCase();
+    const huruf = nama.replace(/^(PT|CV|UD|Toko) /i, '').split(' ').slice(0, 2).map(k => [...k][0]).join('').toUpperCase();
     return `<span class="inisial ${kelas}">${TB.esc(huruf)}</span>`;
   },
   // Batang isi rak: hijau, kuning mulai 90%, merah bila penuh

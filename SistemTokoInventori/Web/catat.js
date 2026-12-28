@@ -98,4 +98,5 @@ $('tab').onclick = e => { if (e.target.dataset.tab) pilihTab(e.target.dataset.ta
 $('aksi').onchange = () => pilihTab('Bad');
 $('catat').oninput = () => { tampilPratinjau(); TB.belumDisimpan(catatTerisi()); };
 $('btnSimpanCatat').onclick = simpanCatat;
+$('catat').onkeydown = e => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') simpanCatat(); };
 $('btnTutupCatat').onclick = $('bayang').onclick = () => tutupCatat();

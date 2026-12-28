@@ -97,6 +97,21 @@ View `v_Mutasi` mengubah tabel ini menjadi kolom `baik` dan `cacat` (plus atau m
 `Keadaan` memeriksa seluruh gudang **sesudah** berubah (tidak ada rak lewat 100%, stok tidak minus di tanggal mana pun, selalu ada
 pemilik aktif). Kalau dilanggar, perubahannya dibatalkan. Tombol **Periksa data** memakai dua daftar yang sama.
 
+**Tindakan pengguna yang sudah diantisipasi**
+
+| Yang dilakukan | Yang terjadi |
+|---|---|
+| Memakai Windows berbahasa Indonesia, Arab, atau Thailand | Tanggal tetap disimpan dalam satu bentuk (`Ui.Waktu`) |
+| Jam laptop mundur | Pencatatan dicegah dan dijelaskan, supaya urutan catatan tidak kacau |
+| Menambah barang "Semen  50kg" dengan spasi ganda atau karakter tak kasat mata | Dianggap kembar dan ditolak (`FormEntri.Rapikan`) |
+| Mengetik `1e3`, `-5`, `5 sak`, atau `1,500` di jumlah | Ditolak. `1.000` dibaca seribu, `1,5` dibaca satu setengah (`TB.baca`) |
+| Klik ganda di menu | Hanya satu jendela yang terbuka |
+| Memutar roda mouse di atas pilihan | Pilihannya tidak ikut berganti |
+| Mengganti satuan sak menjadi kg | Ditanya dulu, karena angka lama tidak ikut berubah |
+| Mencatat sambil melihat masa lalu | Peta dikembalikan ke sekarang dulu |
+| Memulihkan cadangan yang tidak punya pemilik aktif | Ditolak, supaya tidak ada yang terkunci di luar |
+| Menghapus atau mengunci `Toko.db` saat aplikasi terbuka | Diberi tahu dengan kalimat yang jelas |
+
 ## 8. Pertanyaan yang mungkin muncul
 
 **Bagaimana sandi disimpan?**
