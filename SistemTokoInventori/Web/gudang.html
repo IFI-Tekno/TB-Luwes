@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Gudang</title>
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="gudang.css">
+</head>
+<body>
+<header class="atas">
+  <img class="maskot" src="ilustrasi/kuli.png" alt="">
+  <div><h1>Gudang</h1><div class="sub">Isi gudang per slot rak</div></div>
+  <div class="isi-kanan">
+    <div class="meteran">
+      <div class="angka-besar"><span id="persen"></span><small><span id="terpakai"></span> dari <input id="kapasitas" type="number" min="1" aria-label="Kapasitas gudang"> slot</small></div>
+      <div class="bar"><i id="bar"></i></div>
+    </div>
+    <button class="tombol-gelap" id="btnMasuk">Barang masuk</button>
+    <button class="tombol-gelap" id="btnBaru">+ Barang baru</button>
+    <button class="tombol-gelap" id="btnTutup">Tutup <kbd>Esc</kbd></button>
+  </div>
+</header>
+
+<main class="gudang">
+  <section class="peta">
+    <div class="alat" id="tampilan">
+      <button class="chip" data-mode="barang">Peta per barang</button>
+      <button class="chip" data-mode="kategori">Per kategori</button>
+      <button class="chip" data-mode="supplier">Per supplier</button>
+      <button class="chip" data-mode="denah">Denah rak</button>
+    </div>
+    <div class="kanvas" id="kanvas"></div>
+  </section>
+  <aside class="panel" id="panel"></aside>
+  <section class="tabel-bawah">
+    <div class="alat">
+      <label class="kotak-cari" style="width:280px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="cari" type="search" placeholder="Cari barang   ( / )"></label>
+      <button class="chip" id="hanyaRestok" aria-pressed="false">Perlu restok</button>
+    </div>
+    <div class="gulir"><table>
+      <thead><tr><th>Barang</th><th>Stok</th><th>Isi per slot</th><th>Slot</th><th style="width:35%">Porsi gudang</th></tr></thead>
+      <tbody id="tabel"></tbody>
+    </table></div>
+  </section>
+</main>
+
+<div class="bayang" id="bayang"></div>
+<section class="laci" id="masuk">
+  <header><h2>Barang masuk</h2><button class="tombol kecil" onclick="TB.laci('masuk', false)">Tutup</button></header>
+  <div class="isi">
+    <label class="isian">Supplier<select id="supplier"></select></label>
+    <label class="isian">Tambah barang<select id="pilihBarang"></select></label>
+    <div class="masuk judul"><span>Barang</span><span>Jumlah</span><span>Harga beli</span></div>
+    <div id="daftarMasuk"></div>
+    <div class="ln tebal"><span>Total pembelian</span><span id="totalMasuk"></span></div>
+    <div class="catatan" id="ketMasuk"></div>
+    <button class="tombol utama" id="btnSimpanMasuk" style="width:100%;height:42px;margin:12px 0 22px">Simpan, tambah stok</button>
+    <div class="judul-kecil" style="margin-bottom:8px">Catatan terakhir</div>
+    <div id="riwayatMasuk"></div>
+  </div>
+</section>
+
+<script src="app.js"></script>
+<script src="gudang.js"></script>
+<script src="masuk.js"></script>
+</body>
+</html>

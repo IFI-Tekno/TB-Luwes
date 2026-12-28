@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Supplier</title>
+<link rel="stylesheet" href="app.css">
+<style>.baris-orang { grid-template-columns: 40px minmax(0, 1fr) 230px 110px; }</style>
+</head>
+<body>
+<header class="atas"><img class="maskot" src="ilustrasi/supplier.png" alt=""><div><h1>Supplier</h1><div class="sub">Pemasok dan barang yang dipasok</div></div>
+  <div class="isi-kanan"><button class="tombol-gelap" id="btnTutup">Tutup <kbd>Esc</kbd></button></div></header>
+<main class="dua">
+  <section class="kiri">
+    <div class="alat">
+      <label class="kotak-cari"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="cari" type="search" placeholder="Cari supplier atau nama barangnya   ( / )" autocomplete="off"></label>
+      <span id="urut" style="display:flex;gap:6px"><button class="chip" data-u="nama" aria-pressed="true">Nama</button><button class="chip" data-u="jumlah" aria-pressed="false">Jumlah barang</button><button class="chip" data-u="restok" aria-pressed="false">Perlu restok</button></span>
+      <button class="tombol utama" id="btnTambah">+ Supplier</button>
+    </div>
+    <div class="gulung" id="daftar"></div>
+  </section>
+  <aside class="kanan" id="rinci"></aside>
+</main>
+<script src="app.js"></script>
+<script>
+const halaman = {
+  entri: 'entriSupplier',
+  hapus: 'hapusSupplier',
+  async muat() {
+    const d = await TB.panggil('supplier');
+    return d.daftar.map(s => { const milik = d.barang.filter(b => b.idSupplier === s.id); return { ...s, milik, jumlah: milik.length, restok: milik.filter(b => b.restok).length }; });
+  },
+  teksCari: s => `${s.nama} ${s.telepon} ${s.alamat} ${s.milik.map(b => b.nama).join(' ')}`,
+  baris: s => `<span class="tumpuk">${s.milik.slice(0, 4).map(b => `<img src="${b.gambar}" alt="">`).join('')}</span><span><b>${s.jumlah} barang</b>${s.restok ? `<span class="lencana waspada">${s.restok} perlu restok</span>` : ''}</span>`,
+  async rinci(s) {
+    const masuk = await TB.panggil('barangMasuk', { idSupplier: s.id });
+    return `<div class="sub-judul">Barang yang dipasok</div>` +
+      (s.milik.sort((a, b) => b.restok - a.restok).map(b => `<div class="baris-kecil"><img src="${b.gambar}" alt=""><div class="isi"><b>${TB.esc(b.nama)}</b><small>Stok ${TB.angka(b.stok)} ${TB.esc(b.satuan)}</small></div>${TB.lencanaStok(b)}</div>`).join('') || '<div class="kontak">Belum ada barang.</div>') +
+      `<div class="sub-judul">Riwayat barang masuk</div>` +
+      (masuk.map(m => TB.lipatan(`<small>${TB.tanggal(m.tanggal)}</small>`, TB.rp(m.total), TB.barisBarang(m.baris))).join('') || '<div class="kontak">Belum ada pembelian.</div>');
+  },
+};
+</script>
+<script src="daftar.js"></script>
+</body>
+</html>

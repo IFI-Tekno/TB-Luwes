@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>TB. Luwes</title>
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="menu.css">
+</head>
+<body>
+<header class="kepala">
+  <h1>TB. Luwes</h1><p>Sistem Toko Bangunan</p><small>UTS Pemrograman Lanjut</small>
+  <img src="ilustrasi/kuli.png" alt="">
+</header>
+<main class="petak">
+  <button class="ubin" data-menu="Kasir" style="background:#EAF6EF"><h2><span class="no">1</span>Kasir</h2><div id="kasir"></div><img src="ilustrasi/kasir.png" alt=""></button>
+  <button class="ubin" data-menu="Gudang" style="background:#FCEFEA"><h2><span class="no">2</span>Gudang</h2><div id="gudang"></div><img src="ilustrasi/gudang.png" alt="">
+    <div class="meter"><span id="slot"></span><div class="rel"><i id="isi"></i></div></div></button>
+  <button class="ubin" data-menu="Pelanggan" style="background:#E9F1FD"><h2><span class="no">3</span>Pelanggan</h2><div id="pelanggan"></div><img src="ilustrasi/pelanggan.png" alt=""></button>
+  <button class="ubin" data-menu="Supplier" style="background:#FDF4E0"><h2><span class="no">4</span>Supplier</h2><div id="supplier"></div><img src="ilustrasi/supplier.png" alt=""></button>
+</main>
+<footer><span>Tekan 1–4 untuk membuka menu</span>
+  <button class="tombol kecil" id="btnCadangkan">Cadangkan data</button><button class="tombol kecil" id="btnPulihkan">Pulihkan data</button></footer>
+<script src="app.js"></script>
+<script>
+async function muat() {
+  const r = await TB.panggil('menu');
+  if (!r) return;
+  $('kasir').textContent = r.nota ? `${r.nota} nota, terakhir ${TB.tanggal(r.notaTerakhir, false)}` : 'Belum ada nota';
+  $('gudang').innerHTML = `${r.barang} barang` + (r.restok ? `<br><span class="lencana waspada">${r.restok} barang perlu restok</span>` : '');
+  $('pelanggan').textContent = `${r.pelanggan} pelanggan terdaftar`;
+  $('supplier').textContent = `${r.supplier} pemasok`;
+  $('slot').textContent = `${r.slot || 0} dari ${r.kapasitas} slot terisi`;
+  $('isi').style.width = Math.min(100, r.slot / r.kapasitas * 100) + '%';
+}
+
+// Jawaban TB.buka datang setelah layarnya ditutup, lalu angka di menu diperbarui
+async function buka(nama) { await TB.buka(nama); muat(); }
+
+// Dialog pilih file dibuka C# (Cadangan.cs). Jawabannya kalimat hasil, atau teks kosong bila dibatalkan.
+async function data(aksi) {
+  const hasil = await TB.buka(aksi);
+  if (hasil) TB.kabar(hasil);
+  muat();
+}
+$('btnCadangkan').onclick = () => data('cadangkan');
+$('btnPulihkan').onclick = () => data('pulihkan');
+
+const ubin = [...document.querySelectorAll('.ubin')];
+ubin.forEach(u => u.onclick = () => buka(u.dataset.menu));
+document.onkeydown = e => ubin['1234'.indexOf(e.key)]?.click();
+muat();
+</script>
+</body>
+</html>

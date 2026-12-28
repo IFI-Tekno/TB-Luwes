@@ -1,0 +1,10 @@
+/* Struk 80 mm. Di layar disembunyikan, saat dicetak hanya struk ini yang muncul. */
+#struk { position: absolute; left: -999px; top: 0; width: 80mm; padding: 4mm; color: #000; background: #fff; font: 12px/1.45 Consolas, "Courier New", monospace; }
+#struk h1 { font-size: 17px; margin: 0; text-align: center; }
+#struk p { margin: 0; text-align: center; }
+#struk hr { border: 0; border-top: 1px dashed #000; margin: 6px 0; }
+@media print {
+  html, body { height: auto; overflow: visible; background: #fff; }
+  body > *:not(#struk) { display: none !important; }
+  #struk { position: static; }
+}
