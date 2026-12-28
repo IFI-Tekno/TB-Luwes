@@ -2,6 +2,8 @@
 let barang = [], rak = [], gerakan = [];     // keadaan sekarang, dan semua catatan keluar masuk
 let mode = 'rak', dipilih = 0, hari = [];     // hari = daftar tanggal dari catatan pertama sampai hari ini
 
+let zoom = '';        // kunci kelompok yang sedang diperbesar, '' = semua
+
 const HARI_DIAM = 30;
 const warna = b => TB.kategori[b.kategori][1];
 const jumlahkan = (daftar, kolom) => daftar.reduce((n, d) => n + d[kolom], 0);
@@ -16,6 +18,8 @@ async function muat() {
   const akhir = lokal(new Date());
   for (const d = new Date((gerakan[0]?.t.slice(0, 10) || akhir) + 'T12:00'); lokal(d) <= akhir; d.setDate(d.getDate() + 1)) hari.push(lokal(d));
   $('waktu').max = $('waktu').value = hari.length - 1;
+  $('pilihTanggal').min = hari[0];
+  $('pilihTanggal').max = akhir;
   tampil();
 }
 
@@ -48,7 +52,8 @@ function tampil() {
   $('persen').textContent = persen + '% terisi';
   $('terpakai').textContent = `${terisi} dari ${kapasitas} slot`;
   $('bar').style.cssText = `width:${Math.min(100, persen)}%;background:${persen >= 90 ? TB.warnaIsi(persen) : '#5DCAA5'}`;
-  $('tanggal').textContent = k.lampau ? TB.tanggal(hari[$('waktu').value], false) : 'Sekarang';
+  $('pilihTanggal').value = hari[$('waktu').value];
+  $('tanggal').textContent = k.lampau ? 'Kembali ke sekarang' : 'Sekarang';
   document.body.classList.toggle('lampau', k.lampau);
 
   const penuh = k.rak.filter(r => TB.persenRak(r) >= 90);
@@ -98,9 +103,11 @@ function kelompok(k) {
 }
 
 function gambarPeta(k) {
-  const kanvas = $('kanvas'), kotak = [];
-  for (const g of bagi(kelompok(k), 0, 0, kanvas.clientWidth, kanvas.clientHeight)) {
-    kotak.push({ ...g, kelas: 'grup' + (g.bad ? ' bad' : ''), html: `<div class="judul-grup">${TB.esc(g.judul)}</div>` });
+  const kanvas = $('kanvas'), kotak = [], semua = kelompok(k), fokus = semua.filter(g => g.kunci === zoom);
+  $('btnSemua').hidden = !fokus.length;
+  // Kalau diperbesar, hanya satu kelompok itu yang dibagi ke seluruh kanvas
+  for (const g of bagi(fokus.length ? fokus : semua, 0, 0, kanvas.clientWidth, kanvas.clientHeight)) {
+    kotak.push({ ...g, kelas: 'grup' + (g.bad ? ' bad' : ''), html: `<button class="judul-grup" data-grup="${TB.esc(g.kunci)}" title="Klik untuk memperbesar">${TB.esc(g.judul)}</button>` });
     // Barang di kiri, ruang kosong di kanan
     const x = g.x + 3, y = g.y + 20, w = g.w - 6, h = g.h - 23, terisi = jumlahkan(g.isi, 'luas'), lebar = w * terisi / (terisi + g.sisa || 1);
     kotak.push(...bagi(g.isi, x, y, lebar, h).map(kotakBarang));
@@ -140,6 +147,7 @@ const MAKS_KOTAK = 3000;   // lebih dari ini browser menjadi lambat
 
 function gambarDenah(k) {
   ada.clear();
+  $('btnSemua').hidden = true;
   let sisaKotak = MAKS_KOTAK;
   $('kanvas').innerHTML = `<div class="denah">${k.rak.map(r => {
     const bad = r.jenis === 'Bad stock', n = Math.min(sisaKotak, r.kapasitas);
@@ -162,7 +170,8 @@ function tampilPanel(k) {
       `<div class="judul-kecil">Mengendap lebih dari ${HARI_DIAM} hari (${diam.length})</div><div class="daftar-kecil">${diam.map(x => `<button data-id="${x.id}"><img src="${TB.esc(x.gambar)}" alt=""><span style="flex:1">${TB.esc(x.nama)}</span>${x.diam} hari</button>`).join('') || '<div class="catatan">Tidak ada.</div>'}</div>`;
     return;
   }
-  $('panel').innerHTML = `<div class="foto" style="background:${TB.kategori[b.kategori][2]}"><img src="${TB.esc(b.gambar)}" alt=""></div>
+  $('panel').innerHTML = `<button class="chip" id="btnKembali" style="margin-bottom:10px">← Kembali</button>
+    <div class="foto" style="background:${TB.kategori[b.kategori][2]}"><img src="${TB.esc(b.gambar)}" alt=""></div>
     <h2>${TB.esc(b.nama)} ${TB.lencanaStok(b)}</h2><div class="catatan">Rak ${TB.esc(b.rak)} · ${TB.esc(b.supplier)}</div>
     <div class="stat"><div><small>Stok bagus</small><b>${TB.angka(b.stok)}</b> ${TB.esc(b.satuan)}</div><div><small>Bad stock</small><b>${TB.angka(b.cacat)}</b> ${TB.esc(b.satuan)}</div>
       <div><small>Slot dipakai</small><b>${b.slot}</b></div><div><small>Isi per slot</small><b>${TB.angka(b.isiPerSlot)}</b></div></div>
@@ -181,16 +190,33 @@ function tampilTabel(k) {
 }
 
 // ---------- Kejadian ----------
+function perbesar(kunci) {
+  zoom = kunci;
+  dipilih = 0;
+  tampil();
+}
+
 $('kanvas').onclick = $('panel').onclick = $('tabel').onclick = async e => {
   if (e.target.dataset.catat) return bukaCatat(e.target.dataset.catat, dipilih);
   if (e.target.id === 'btnUbah') { if ((await TB.buka('entriBarang', dipilih)).disimpan) muat(); return; }
+  if (e.target.id === 'btnKembali') { dipilih = 0; tampil(); return; }
+  if (e.target.dataset.grup) { perbesar(e.target.dataset.grup === zoom ? '' : e.target.dataset.grup); return; }
   const el = e.target.closest('[data-id]');
   if (el) { dipilih = +el.dataset.id; tampil(); }
 };
-$('tampilan').onclick = e => { if (e.target.dataset.mode) { mode = e.target.dataset.mode; tampil(); } };
+$('tampilan').onclick = e => { if (e.target.dataset.mode) { mode = e.target.dataset.mode; perbesar(''); } };
+$('btnSemua').onclick = () => perbesar('');
 $('btnDiam').onclick = e => { const nyala = e.target.ariaPressed !== 'true'; e.target.ariaPressed = nyala; $('kanvas').classList.toggle('sorot-diam', nyala); tampil(); };
 $('waktu').oninput = () => { if (putaran) putar(); tampil(); };
 $('btnPutar').onclick = putar;
+// Kalender dan slider mengatur nilai yang sama
+function keHari(i) {
+  if (putaran) putar();
+  $('waktu').value = i;
+  tampil();
+}
+$('pilihTanggal').onchange = e => { const i = hari.indexOf(e.target.value); i < 0 ? TB.kabar(`Pilih tanggal antara ${TB.tanggal(hari[0], false)} dan hari ini.`, true) : keHari(i); };
+$('tanggal').onclick = () => keHari(hari.length - 1);
 $('cari').oninput = () => tampilTabel(keadaan());
 $('btnCatat').onclick = () => bukaCatat('Masuk', dipilih);
 $('btnBarang').onclick = async () => { await TB.buka('Barang'); muat(); };
@@ -204,6 +230,7 @@ document.onkeydown = e => {
     e.preventDefault();            // supaya dialog yang baru dibuka tidak ikut tertutup oleh Esc yang sama
     if (TB.adaLaci()) tutupCatat();
     else if (dipilih) { dipilih = 0; tampil(); }
+    else if (zoom) perbesar('');
     else TB.tutup();
   }
 };

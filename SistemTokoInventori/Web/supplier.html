@@ -4,11 +4,16 @@
 <meta charset="utf-8">
 <title>Supplier</title>
 <link rel="stylesheet" href="app.css">
-<style>.baris-orang { grid-template-columns: 40px minmax(0, 1fr) 200px 120px 90px; }</style>
+<style>.baris-orang { grid-template-columns: 40px minmax(0, 1fr) 200px 120px 90px; }
+.belanja { width: 640px; max-height: 80vh; }
+.belanja form { display: flex; justify-content: space-between; align-items: start; }
+.toko { display: flex; align-items: center; gap: 10px; margin-top: 14px; padding: 8px 10px; background: #F6F7F9; border-radius: 8px; }
+.toko b { flex: 1; }
+</style>
 </head>
 <body>
 <header class="atas"><img class="maskot" src="ilustrasi/supplier.png" alt=""><div><h1>Supplier</h1><div class="sub">Pemasok, daftar belanja, dan mutu kirimannya</div></div>
-  <div class="isi-kanan"><button class="tombol-gelap" id="btnTutup">Tutup <kbd>Esc</kbd></button></div></header>
+  <div class="isi-kanan"><button class="tombol-gelap" id="btnBelanja">Daftar belanja</button><button class="tombol-gelap" id="btnTutup">Tutup <kbd>Esc</kbd></button></div></header>
 <main class="dua">
   <section class="kiri">
     <div class="alat">
@@ -37,19 +42,34 @@ const halaman = {
   baris: s => `<span class="tumpuk">${s.milik.slice(0, 4).map(b => `<img src="${TB.esc(b.gambar)}" alt="">`).join('')}</span><span>${s.belanja ? `<span class="lencana waspada">${s.belanja} perlu dibeli</span>` : `${s.milik.length} barang`}</span><span><b>${TB.angka(s.persenCacat)}%</b><small>cacat</small></span>`,
   async rinci(s) {
     const masuk = (await TB.panggil('mutasi', { idSupplier: s.id })).filter(m => m.jenis === 'Masuk' || m.alasan === 'Cacat dari supplier' || m.alasan === 'Retur ke supplier');
-    pesanan = `Halo ${s.nama}, kami dari TB. Luwes mau pesan:\n` + s.beli.map(b => `- ${b.nama}: ${TB.angka(b.saranBeli)} ${b.satuan}`).join('\n');
-    return `<div class="sub-judul">Daftar belanja</div>` + (s.beli.map(b => `<div class="baris-kecil"><img src="${TB.esc(b.gambar)}" alt=""><div class="isi"><b>${TB.esc(b.nama)}</b><small>${TB.ramalan(b)}${b.saranBeli > b.muat ? `. Rak ${TB.esc(b.rak)} hanya muat ${TB.angka(b.muat)} lagi` : ''}</small></div><span style="text-align:right"><b>${TB.angka(b.saranBeli)} ${TB.esc(b.satuan)}</b><br><small>${TB.rp(b.saranBeli * b.hargaBeli)}</small></span></div>`).join('')
-        + (s.beli.length ? `<div class="kontak" style="margin:8px 0">Perkiraan ${TB.rp(s.beli.reduce((n, b) => n + b.saranBeli * b.hargaBeli, 0))}</div><button class="tombol" onclick="salin()">Salin pesanan</button>` : '<div class="kontak">Belum ada yang perlu dibeli.</div>')) +
+    return `<div class="sub-judul">Daftar belanja</div>` + (s.beli.map(barisBeli).join('')
+        + (s.beli.length ? `<div class="kontak" style="margin:8px 0">Perkiraan ${TB.rp(biaya(s))}</div><button class="tombol" data-salin="${s.id}">Salin pesanan</button>` : '<div class="kontak">Belum ada yang perlu dibeli.</div>')) +
       `<div class="sub-judul">Barang yang dipasok</div>` + (s.milik.map(b => `<div class="baris-kecil"><img src="${TB.esc(b.gambar)}" alt=""><div class="isi"><b>${TB.esc(b.nama)}</b><small>Stok ${TB.angka(b.stok)} ${TB.esc(b.satuan)}</small></div>${TB.lencanaStok(b)}</div>`).join('') || '<div class="kontak">Belum ada barang.</div>') +
       `<div class="sub-judul">Kiriman terakhir</div>` + (masuk.slice(0, 15).map(TB.barisMutasi).join('') || '<div class="kontak">Belum ada kiriman.</div>');
   },
 };
 
-let pesanan = '';
-async function salin() {
-  await navigator.clipboard.writeText(pesanan);
-  TB.kabar('Pesanan disalin. Tinggal ditempel di WhatsApp.');
-}
+// ---------- Daftar belanja ----------
+const biaya = s => s.beli.reduce((n, b) => n + b.saranBeli * b.hargaBeli, 0);
+const barisBeli = b => `<div class="baris-kecil"><img src="${TB.esc(b.gambar)}" alt=""><div class="isi"><b>${TB.esc(b.nama)}</b><small>${TB.ramalan(b)}${b.saranBeli > b.muat ? `. Rak ${TB.esc(b.rak)} hanya muat ${TB.angka(b.muat)} lagi` : ''}</small></div><span style="text-align:right"><b>${TB.angka(b.saranBeli)} ${TB.esc(b.satuan)}</b><br><small>${TB.rp(b.saranBeli * b.hargaBeli)}</small></span></div>`;
+const pesanan = s => `Halo ${s.nama}, kami dari TB. Luwes mau pesan:\n` + s.beli.map(b => `- ${b.nama}: ${TB.angka(b.saranBeli)} ${b.satuan}`).join('\n');
+
+// Semua supplier dalam satu layar
+$('btnBelanja').onclick = () => {
+  const perlu = daftar.filter(s => s.beli.length), d = document.createElement('dialog');
+  d.className = 'dialog belanja';
+  d.innerHTML = `<form method="dialog"><h2>Daftar belanja, ${TB.rp(perlu.reduce((n, s) => n + biaya(s), 0))}</h2><button class="tombol kecil">Tutup</button></form>` +
+    (perlu.map(s => `<div class="toko"><b>${TB.esc(s.nama)}</b><span>${TB.rp(biaya(s))}</span><button class="tombol kecil" data-salin="${s.id}">Salin pesanan</button></div>${s.beli.map(barisBeli).join('')}`).join('') || TB.kosong('Belum ada yang perlu dibeli.'));
+  document.body.append(d);
+  d.onclose = () => d.remove();
+  d.showModal();
+};
+
+document.addEventListener('click', async e => {
+  if (!e.target.dataset.salin) return;
+  await navigator.clipboard.writeText(pesanan(daftar.find(s => s.id == e.target.dataset.salin)));
+  e.target.textContent = 'Tersalin, tempel di WhatsApp';
+});
 </script>
 <script src="daftar.js"></script>
 </body>

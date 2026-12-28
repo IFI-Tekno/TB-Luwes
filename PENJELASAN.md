@@ -115,6 +115,10 @@ belahan dibagi lagi dengan fungsi yang sama (rekursif) sampai tersisa satu kotak
 Semua catatan dikirim sekali ke halaman. Saat slider digeser, `keadaan()` menjumlahkan catatan sampai tanggal itu, lalu peta digambar ulang.
 Kotak yang sudah ada dipakai lagi, sehingga terlihat membesar dan mengecil.
 
+**Bagaimana satu kelompok diperbesar?**
+`perbesar()` menyimpan kunci kelompoknya di `zoom`. Lalu `gambarPeta()` hanya memberikan kelompok itu ke `bagi()`, jadi seluruh kanvas
+dipakai untuk satu rak atau kategori saja.
+
 **Kenapa ada kelas induk `FormList` dan `FormEntri`?**
 Lima tabel punya pola yang sama. Ditulis sekali di kelas induk, turunannya hanya mengisi bagian yang berbeda (pewarisan).
 

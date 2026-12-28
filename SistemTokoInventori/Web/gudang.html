@@ -23,11 +23,11 @@
 <main class="gudang">
   <section class="peta">
     <div class="alat" id="tampilan">
-      <button class="chip" data-mode="rak">Per rak</button><button class="chip" data-mode="kategori">Per kategori</button><button class="chip" data-mode="supplier">Per supplier</button><button class="chip" data-mode="denah">Denah slot</button>
+      <button class="chip" id="btnSemua" hidden>← Semua</button>      <button class="chip" data-mode="rak">Per rak</button><button class="chip" data-mode="kategori">Per kategori</button><button class="chip" data-mode="supplier">Per supplier</button><button class="chip" data-mode="denah">Denah slot</button>
       <span class="pisah"></span><button class="chip" id="btnDiam" aria-pressed="false">Barang mengendap</button>
     </div>
     <div class="kanvas" id="kanvas"></div>
-    <div class="waktu"><button class="tombol" id="btnPutar" title="Putar ulang isi gudang">▶</button><input type="range" id="waktu" min="0" aria-label="Mesin waktu"><b id="tanggal"></b></div>
+    <div class="waktu"><button class="tombol" id="btnPutar" title="Putar ulang isi gudang">▶</button><input type="range" id="waktu" min="0" aria-label="Mesin waktu"><input type="date" id="pilihTanggal" aria-label="Pilih tanggal"><button class="chip" id="tanggal"></button></div>
   </section>
   <aside class="panel" id="panel"></aside>
   <section class="tabel-bawah">

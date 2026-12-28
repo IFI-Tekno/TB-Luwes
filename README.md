@@ -29,6 +29,11 @@ Build dan Rebuild tidak menghapus data. Untuk kembali ke data contoh, tutup apli
 
 Isi tiap rak paling banyak 100%. Peringatan muncul mulai 90%.
 
+## Tips
+- Klik judul rak di peta untuk memperbesarnya. Kembali dengan **← Semua** atau `Esc`.
+- Pilih tanggal di samping slider untuk langsung melihat isi gudang hari itu.
+- **Daftar belanja** di layar Supplier menggabungkan semua supplier beserta total biayanya.
+
 ## Pintasan
 `1` sampai `4` membuka menu, `/` mencari, `Esc` menutup. Di form entri: `Enter` simpan, `Esc` batal.
 

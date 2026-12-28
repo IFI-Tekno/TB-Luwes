@@ -1,5 +1,8 @@
 /* Layar Gudang */
-.meteran { width: 300px; }
+.meteran { width: 300px; flex-shrink: 1; min-width: 160px; }
+.atas .tombol-gelap { white-space: nowrap; flex: none; }
+.atas .sub { white-space: nowrap; }
+@media (max-width: 1050px) { .atas .sub { display: none; } }
 .meteran .angka-besar { font-size: 15px; font-weight: 700; display: flex; justify-content: space-between; align-items: baseline; }
 .meteran .angka-besar small { font-weight: 400; color: #C8D0DA; font-size: 12px; }
 .meteran .bar { height: 10px; border-radius: 5px; background: rgba(255, 255, 255, .14); overflow: hidden; margin-top: 5px; }
@@ -21,7 +24,7 @@ body { display: flex; flex-direction: column; }
 .blok img { position: absolute; right: 6px; bottom: 4px; width: 42%; max-width: 120px; max-height: 60%; object-fit: contain; opacity: .95; pointer-events: none; }
 .blok.kosong-slot { color: var(--redup); border-color: var(--kartu); background: repeating-linear-gradient(-45deg, #F4F5F7 0 10px, #ECEEF1 10px 20px); }
 .blok.grup { padding: 0; background: #F1F3F6 !important; cursor: default; border-color: var(--kartu); }
-.blok.grup > .judul-grup { position: absolute; left: 6px; right: 4px; top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 11.5px; font-weight: 700; color: var(--teks); }
+.blok.grup > .judul-grup { border: 0; background: none; padding: 0; text-align: left; cursor: zoom-in; position: absolute; left: 6px; right: 4px; top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 11.5px; font-weight: 700; color: var(--teks); }
 .denah { padding: 12px; height: 100%; overflow-y: auto; }
 .denah h3 { font-size: 12.5px; margin: 0 0 5px; }
 .denah .deret { display: grid; grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); gap: 5px; margin-bottom: 12px; }
@@ -80,9 +83,9 @@ tbody tr.dipilih { background: var(--aksen-muda); }
 
 /* Mesin waktu */
 .waktu { display: flex; align-items: center; gap: 12px; margin-top: 10px; font-size: 13px; }
-.waktu input { flex: 1; accent-color: var(--aksen); height: 22px; }
-.waktu b { width: 190px; text-align: right; }
-.waktu button { width: 34px; height: 30px; padding: 0; }
+.waktu input[type=range] { flex: 1; min-width: 0; accent-color: var(--aksen); height: 22px; }
+.waktu input[type=date] { height: 30px; border: 1px solid var(--garis-kuat); border-radius: 8px; padding: 0 8px; background: var(--kartu); }
+.waktu #btnPutar { width: 34px; height: 30px; padding: 0; }
 .lampau .kanvas { border-color: var(--helm); box-shadow: 0 0 0 3px var(--waspada-muda); }
 .isi-rak { padding: 8px 0; border-top: 1px solid var(--garis); font-size: 13px; }
 .isi-rak:first-of-type { border-top: 0; }
