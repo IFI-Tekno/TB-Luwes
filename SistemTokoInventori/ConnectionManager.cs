@@ -125,7 +125,7 @@ CREATE TABLE IF NOT EXISTS Detail_Transaksi (
 
         private const string Contoh = @"
 INSERT INTO Pelanggan (Nama,Telepon,Alamat,Poin) VALUES
-('Budi Santoso','0812-1111-2222','Sleman',10),
+('Budi Santoso','0812-1111-2222','Sleman',23),
 ('Siti Aminah','0856-3333-4444','Yogyakarta',25);
 
 INSERT INTO Supplier (Nama_Supplier,Kontak,Alamat) VALUES

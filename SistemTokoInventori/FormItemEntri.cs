@@ -29,7 +29,7 @@ namespace SistemTokoInventori
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false; MinimizeBox = false;
 
-            Ui.Header(this, Text, "Form entri · isi data barang lalu Simpan");
+            Ui.Header(this, Text, "Form entri · isi data barang lalu Simpan", Gambar.Bata);
             galat = Ui.Galat(this);
 
             Ui.Bagian(this, "Identitas barang", 78);

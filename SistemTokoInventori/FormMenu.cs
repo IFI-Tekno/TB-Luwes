@@ -16,16 +16,21 @@ namespace SistemTokoInventori
         public FormMenu()
         {
             Text = "TB. Luwes — Sistem Toko Bangunan";
-            ClientSize = new Size(400, 520);
+            ClientSize = new Size(400, 576);
             StartPosition = FormStartPosition.CenterScreen;
             BackColor = Ui.Latar;
             FormBorderStyle = FormBorderStyle.FixedSingle;
             MaximizeBox = false;
             KeyPreview = true;
 
-            Ui.Header(this, "TB. Luwes", "Sistem Toko Bangunan — UTS Pemrograman Lanjut");
+            var header = Ui.Header(this, "TB. Luwes", "Sistem Toko Bangunan", Gambar.Kuli, 120);
+            header.Controls.Add(new Label
+            {
+                Text = "UTS Pemrograman Lanjut", Font = Ui.Kecil, ForeColor = Color.FromArgb(160, 170, 184),
+                AutoSize = true, Location = new Point(18, 86), UseMnemonic = false
+            });
 
-            int y = 84;
+            int y = 140;
             for (int i = 0; i < judul.Length; i++)
             {
                 int n = i;

@@ -24,7 +24,7 @@ namespace SistemTokoInventori
             FormBorderStyle = FormBorderStyle.FixedSingle;
             MaximizeBox = false;
 
-            Ui.Header(this, "Penjualan", "Form list · transaksi penjualan toko");
+            Ui.Header(this, "Penjualan", "Form list · transaksi penjualan toko", Gambar.Nota);
 
             Controls.Add(new Label { Text = "Cari:", Location = new Point(16, 76), AutoSize = true });
             txtCari = new TextBox { Location = new Point(60, 73), Width = 240 };

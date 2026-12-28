@@ -33,7 +33,7 @@ namespace SistemTokoInventori
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false; MinimizeBox = false;
 
-            Ui.Header(this, Text, "Form entri · tanggal, pelanggan, bayar, diskon");
+            Ui.Header(this, Text, "Form entri · tanggal, pelanggan, bayar, diskon", Gambar.Nota);
             galat = Ui.Galat(this);
 
             txtId = Ui.Txt(this, "Nota", 24, 88, 140); txtId.ReadOnly = true; txtId.TabStop = false;

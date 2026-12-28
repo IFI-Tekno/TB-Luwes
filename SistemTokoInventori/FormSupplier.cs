@@ -23,7 +23,7 @@ namespace SistemTokoInventori
             FormBorderStyle = FormBorderStyle.FixedSingle;
             MaximizeBox = false;
 
-            Ui.Header(this, "Supplier", "Form list · pemasok material bangunan");
+            Ui.Header(this, "Supplier", "Form list · pemasok material bangunan", Gambar.Truk);
 
             Controls.Add(new Label { Text = "Cari:", Location = new Point(16, 76), AutoSize = true });
             txtCari = new TextBox { Location = new Point(60, 73), Width = 220 };

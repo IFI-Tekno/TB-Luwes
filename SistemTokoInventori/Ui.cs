@@ -45,19 +45,30 @@ namespace SistemTokoInventori
         public static string Angka(object v) { return Convert.ToDecimal(v).ToString("#,##0.##", Id); }
 
         // ---------- Header ----------
-        public static Panel Header(Form f, string judul, string sub)
+        // Header gelap; gambar (opsional) berupa ilustrasi kecil di kanan sesuai menunya
+        public static Panel Header(Form f, string judul, string sub, Gambar? gambar = null, int tinggi = 64)
         {
             f.Font = Dasar;
-            var p = new Panel { Dock = DockStyle.Top, Height = 64, BackColor = HeaderBg };
+            var p = new Panel { Width = f.ClientSize.Width, Height = tinggi, Dock = DockStyle.Top, BackColor = HeaderBg };
+            if (gambar.HasValue)
+            {
+                var bk = Ilustrasi.Bingkai(gambar.Value);
+                int h = tinggi - 10, w = (int)(h * bk.Width / bk.Height);
+                p.Controls.Add(new Ilustrasi(gambar.Value)
+                {
+                    Size = new Size(w, h), Location = new Point(f.ClientSize.Width - w - 16, 5),
+                    Anchor = AnchorStyles.Top | AnchorStyles.Right
+                });
+            }
             p.Controls.Add(new Label
             {
                 Text = judul, Font = new Font("Segoe UI", 14, FontStyle.Bold), UseMnemonic = false,
-                ForeColor = Color.White, AutoSize = true, Location = new Point(16, 10)
+                ForeColor = Color.White, AutoSize = true, Location = new Point(16, 10 + (tinggi - 64) / 2)
             });
             p.Controls.Add(new Label
             {
                 Text = sub, Font = Dasar, UseMnemonic = false,
-                ForeColor = Color.FromArgb(200, 208, 218), AutoSize = true, Location = new Point(18, 38)
+                ForeColor = Color.FromArgb(200, 208, 218), AutoSize = true, Location = new Point(18, 38 + (tinggi - 64) / 2)
             });
             f.Controls.Add(p);
             return p;
@@ -256,17 +267,27 @@ namespace SistemTokoInventori
             return p;
         }
 
-        // Keadaan kosong: menyebut penyebab dan satu langkah berikutnya
+        // Keadaan kosong: gambar gerobak kosong, penyebab, dan satu langkah berikutnya
         public static Label Kosong(DataGridView g)
         {
-            var l = new Label
+            var l = new LabelKosong
             {
-                AutoSize = false, TextAlign = ContentAlignment.MiddleCenter, ForeColor = Redup,
+                AutoSize = false, TextAlign = ContentAlignment.BottomCenter, ForeColor = Redup,
                 BackColor = Color.White, Font = Dasar, Visible = false, UseMnemonic = false,
-                Location = new Point(1, g.ColumnHeadersHeight + 1), Size = new Size(g.Width - 4, 90)
+                Location = new Point(1, g.ColumnHeadersHeight + 1), Size = new Size(g.Width - 4, 170),
+                Padding = new Padding(12, 0, 12, 18)
             };
             g.Controls.Add(l);
             return l;
+        }
+
+        class LabelKosong : Label
+        {
+            protected override void OnPaint(PaintEventArgs e)
+            {
+                Ilustrasi.Lukis(e.Graphics, Gambar.Gerobak, new Rectangle((Width - 150) / 2, 14, 150, 100));
+                base.OnPaint(e);
+            }
         }
 
         public static void Pilih(DataGridView g, string kolomId, long id)
@@ -303,6 +324,10 @@ namespace SistemTokoInventori
                     e.SuppressKeyPress = true;
                 }
             };
+
+            // DataGridView menangkap Enter sendiri (pindah ke baris berikutnya) sebelum KeyDown form.
+            // Tandai Enter sebagai input biasa supaya diteruskan ke pintasan di atas (Enter = Ubah).
+            g.PreviewKeyDown += (s, e) => { if (e.KeyCode == Keys.Enter) e.IsInputKey = true; };
 
             var menu = new ContextMenuStrip();
             menu.Items.Add("Tambah baru\tCtrl+N", null, (s, e) => tambah.PerformClick());

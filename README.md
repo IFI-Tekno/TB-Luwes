@@ -44,6 +44,8 @@ Form entri: Simpan/Batal, label ID ReadOnly.
   melebihi saldo, kode barang unik (boleh kosong), angka tidak boleh negatif.
 
 ## Tampilan
+- Ilustrasi toko bangunan digambar langsung dengan GDI+ (`Ilustrasi.cs`, tanpa file gambar): kuli memanggul sak semen
+  di menu, gambar kecil per menu di header (tukang, truk pemasok, bata, nota, gerobak), gerobak kosong saat tabel kosong.
 - Kode barang tampil sebagai label rak, nomor transaksi sebagai nomor nota (#0001), harga dalam Rupiah.
 - Stok diberi tanda **Menipis** / **Habis** berdasarkan Min Stok; kembalian minus ditulis "kurang" berwarna merah.
 - Menu utama menampilkan ringkasan data asli (jumlah data, barang perlu restok, nota kurang bayar).
