@@ -24,6 +24,10 @@ Build dan Rebuild tidak menghapus data. Untuk kembali ke data contoh, tutup apli
 Tombol **Cadangkan data** di menu utama menyimpan seluruh database ke satu file `.db`. **Pulihkan data** menggantinya kembali
 dengan isi file itu; data sebelum dipulihkan otomatis disimpan di `bin\Debug\cadangan`. Foto barang tidak ikut dicadangkan.
 
+## Periksa data
+Tombol **Periksa data** di menu utama memeriksa seluruh isi database: file rusak, data yang menyalahi aturan, dan total nota yang
+tidak cocok. Aturannya juga dipasang di `Toko.db` sebagai trigger, jadi berlaku walau diubah lewat DB Browser.
+
 ## Pintasan
 | Tempat | Tombol |
 |---|---|

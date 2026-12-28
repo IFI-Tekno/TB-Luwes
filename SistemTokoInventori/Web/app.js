@@ -16,14 +16,19 @@ const TB = {
     TB.kabar(jawaban.pesan, true);
     return null;
   },
+  belumDisimpan: ada => TB.panggil('belumDisimpan', { ada }),   // C# akan bertanya dulu bila layar ditutup
   buka: (nama, id = 0) => TB.panggil('buka', { nama, id }),   // membuka jendela WinForms, lihat Layar.Buat di Program.cs
   tutup: () => TB.buka('tutup'),
 
   // ---------- Format ----------
-  rp: v => 'Rp ' + Math.round(v).toLocaleString('id-ID'),
-  angka: v => (v || 0).toLocaleString('id-ID', { maximumFractionDigits: 2 }),
+  rp: v => 'Rp ' + Math.round(Number(v) || 0).toLocaleString('id-ID'),
+  angka: v => (Number(v) || 0).toLocaleString('id-ID', { maximumFractionDigits: 2 }),
   nota: id => '#' + String(id).padStart(4, '0'),
-  tanggal: (s, jam = true) => new Date(s.replace(' ', 'T')).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) + (jam ? ', ' + s.slice(11) : ''),
+  tanggal: (s, jam = true) => new Date(s.replace(' ', 'T')).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) + (jam ? ', ' + s.slice(11, 16) : ''),
+  // Angka yang diketik cara Indonesia: '1.000' = 1000, '1,5' = 1.5. NaN bila bukan angka.
+  baca: s => { s = s.trim().replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.'); return s === '' ? NaN : Number(s); },
+  // jumlah x harga, dibulatkan ke rupiah. Dihitung per seratus supaya sama persis dengan C#.
+  kali: (qty, harga) => Math.round(Math.round(qty * 100) * harga / 100),
   // Teks dari pengguna dibersihkan dulu supaya tidak terbaca sebagai HTML
   esc: s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])),
 

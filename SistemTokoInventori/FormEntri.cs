@@ -14,10 +14,14 @@ namespace SistemTokoInventori
         private readonly Dictionary<string, Control> isian = new Dictionary<string, Control>();   // nama kolom -> kontrol
         private readonly Label lblGalat = new Label { ForeColor = Ui.Bahaya, Font = Ui.Tebal, AutoSize = false };
 
+        private string awal;   // isi form saat dibuka, untuk tahu apakah ada yang diubah
+
         public int Id { get; private set; }   // 0 = data baru
 
         // Diisi turunan: lempar SalahIsian bila ada yang keliru, atau tambahkan kolom ke data
         protected virtual void Periksa(Db db, Dictionary<string, object> data) { }
+        // Dipanggil setelah data benar-benar tersimpan
+        protected virtual void Tersimpan() { }
         // Dipanggil setelah data lama dimuat ke isian
         protected virtual void Dimuat(Dictionary<string, object> data) { }
 
@@ -35,11 +39,12 @@ namespace SistemTokoInventori
             Controls.Add(lblGalat);
             AcceptButton = Ui.Tombol(this, "Simpan", ukuran.Width - 232, y, (s, e) => Simpan(), true);
             CancelButton = Ui.Tombol(this, "Batal", ukuran.Width - 124, y, (s, e) => Close());
-            Load += (s, e) => Muat();
+            Load += (s, e) => { Muat(); awal = Cap(); };
+            FormClosing += (s, e) => { if (DialogResult != DialogResult.OK && awal != null && Cap() != awal && !Ui.Yakin("Perubahan belum disimpan. Tutup dan buang perubahannya?")) e.Cancel = true; };
         }
 
         // ---------- Membuat isian: label di kiri, kontrol di kanan ----------
-        protected TextBox Teks(string kolom, string label, int y, int lebar = 300) { return Tambah(new TextBox(), kolom, label, y, lebar); }
+        protected TextBox Teks(string kolom, string label, int y, int lebar = 300, int maks = 100) { return Tambah(new TextBox { MaxLength = maks }, kolom, label, y, lebar); }
 
         protected NumericUpDown Angka(string kolom, string label, int y, int desimal = 0)
         {
@@ -66,6 +71,12 @@ namespace SistemTokoInventori
             if (Id == 0) return;
             Dictionary<string, object> data;
             using (var db = new Db()) data = db.Satu("SELECT * FROM " + tabel + " WHERE " + kolomId + "=@p0", Id);
+            if (data == null)
+            {
+                MessageBox.Show("Data ini sudah dihapus.", Text);
+                BeginInvoke((Action)Close);
+                return;
+            }
             foreach (var i in isian) Tulis(i.Value, data[i.Key]);
             Dimuat(data);
         }
@@ -80,10 +91,13 @@ namespace SistemTokoInventori
                     Periksa(db, data);
                     Id = (int)db.Simpan(tabel, kolomId, Id, data);
                 }
+                Tersimpan();
                 DialogResult = DialogResult.OK;   // menutup form
             }
-            catch (SalahIsian ex) { lblGalat.Text = ex.Message; }
+            catch (Exception ex) { lblGalat.Text = Galat.Pesan(ex); }   // termasuk pesan dari trigger SQLite (Aturan.cs)
         }
+
+        private string Cap() { return string.Join("|", isian.Values.Select(Baca)); }
 
         private static object Baca(Control c)
         {
@@ -95,7 +109,7 @@ namespace SistemTokoInventori
         private static void Tulis(Control c, object nilai)
         {
             if (nilai == null) return;
-            if (c is NumericUpDown) ((NumericUpDown)c).Value = Math.Max(0, Convert.ToDecimal(nilai));
+            if (c is NumericUpDown) ((NumericUpDown)c).Value = Math.Min(((NumericUpDown)c).Maximum, Math.Max(0, Convert.ToDecimal(nilai)));
             else if (c is ComboBox && ((ComboBox)c).DataSource != null) ((ComboBox)c).SelectedValue = nilai;
             else if (c is ComboBox) ((ComboBox)c).SelectedItem = nilai;
             else c.Text = nilai.ToString();

@@ -28,7 +28,9 @@ namespace SistemTokoInventori
             {
                 if (dlg.ShowDialog(induk) != DialogResult.OK) return "";
                 if (!Ui.Yakin("Ganti semua data sekarang dengan isi " + Path.GetFileName(dlg.FileName) + "?")) return "";
-                return "Data dipulihkan. Data sebelumnya disimpan di folder cadangan, file " + Pulihkan(dlg.FileName) + ".";
+                string hasil = "Data dipulihkan. Data sebelumnya disimpan di folder cadangan, file " + Pulihkan(dlg.FileName) + ".";
+                using (var db = new Db())
+                    return Aturan.Periksa(db).Count == 0 ? hasil : hasil + " Ada isi yang tidak sesuai aturan, klik Periksa data.";
             }
         }
 
@@ -54,8 +56,16 @@ namespace SistemTokoInventori
             Simpan(Path.Combine(folder, pengaman));
 
             // 3. Timpa data sekarang, lalu sesuaikan bila cadangannya dari versi lama
-            Salin(asal, ConnectionManager.FileDb);
-            ConnectionManager.Siapkan();
+            try
+            {
+                Salin(asal, ConnectionManager.FileDb);
+                ConnectionManager.Siapkan();
+            }
+            catch (Exception)
+            {
+                Salin(Path.Combine(folder, pengaman), ConnectionManager.FileDb);   // kembali ke data semula
+                throw new SalahIsian("Isi cadangan ini tidak cocok dengan TB. Luwes. Data sekarang tidak diubah.");
+            }
             return pengaman;
         }
 

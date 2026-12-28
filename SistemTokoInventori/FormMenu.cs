@@ -30,6 +30,7 @@ namespace SistemTokoInventori
             }
             Ui.Tombol(this, "Cadangkan data", 24, 578, (s, e) => Jalankan(Cadangan.PilihLaluSimpan)).Width = 130;
             Ui.Tombol(this, "Pulihkan data", 164, 578, (s, e) => Jalankan(Cadangan.PilihLaluPulihkan)).Width = 130;
+            Ui.Tombol(this, "Periksa data", 304, 578, (s, e) => Jalankan(f => Aturan.Laporan())).Width = 130;
             TampilkanRingkasan();
             TampilanWeb.Pasang(this, "menu.html");
         }
@@ -47,7 +48,7 @@ namespace SistemTokoInventori
                 string hasil = aksi(this);
                 if (hasil != "") MessageBox.Show(hasil, Text);
             }
-            catch (Exception ex) { MessageBox.Show(ex.Message, "Tidak berhasil"); }
+            catch (Exception ex) { MessageBox.Show(Galat.Pesan(ex), "Tidak berhasil"); }
             TampilkanRingkasan();
         }
 

@@ -12,7 +12,7 @@
   <div><h1>Gudang</h1><div class="sub">Isi gudang per slot rak</div></div>
   <div class="isi-kanan">
     <div class="meteran">
-      <div class="angka-besar"><span id="persen"></span><small><span id="terpakai"></span> dari <input id="kapasitas" type="number" min="1" aria-label="Kapasitas gudang"> slot</small></div>
+      <div class="angka-besar"><span id="persen"></span><small><span id="terpakai"></span> dari <input id="kapasitas" type="number" min="1" max="10000" aria-label="Kapasitas gudang"> slot</small></div>
       <div class="bar"><i id="bar"></i></div>
     </div>
     <button class="tombol-gelap" id="btnMasuk">Barang masuk</button>
@@ -34,7 +34,7 @@
   <aside class="panel" id="panel"></aside>
   <section class="tabel-bawah">
     <div class="alat">
-      <label class="kotak-cari" style="width:280px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="cari" type="search" placeholder="Cari barang   ( / )"></label>
+      <label class="kotak-cari" style="width:280px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="cari" type="search" maxlength="100" placeholder="Cari barang   ( / )"></label>
       <button class="chip" id="hanyaRestok" aria-pressed="false">Perlu restok</button>
     </div>
     <div class="gulir"><table>
@@ -46,7 +46,7 @@
 
 <div class="bayang" id="bayang"></div>
 <section class="laci" id="masuk">
-  <header><h2>Barang masuk</h2><button class="tombol kecil" onclick="TB.laci('masuk', false)">Tutup</button></header>
+  <header><h2>Barang masuk</h2><button class="tombol kecil" id="btnTutupMasuk">Tutup</button></header>
   <div class="isi">
     <label class="isian">Supplier<select id="supplier"></select></label>
     <label class="isian">Tambah barang<select id="pilihBarang"></select></label>

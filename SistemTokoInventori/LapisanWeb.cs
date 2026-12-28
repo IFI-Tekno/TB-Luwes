@@ -41,6 +41,10 @@ namespace SistemTokoInventori
         {
             form = f;
             jembatan = new JembatanWeb("https://" + HostFoto + "/", BukaLayar);
+            form.FormClosing += (s, e) =>
+            {
+                if (jembatan.BelumDisimpan && e.CloseReason != CloseReason.WindowsShutDown && !Ui.Yakin("Masih ada yang belum disimpan dan akan hilang. Tetap tutup?")) e.Cancel = true;
+            };
         }
 
         public async void Mulai(string halaman)
@@ -95,6 +99,7 @@ namespace SistemTokoInventori
         private object BukaLayar(string nama, int id)
         {
             if (nama == "tutup") { form.BeginInvoke((Action)form.Close); return null; }
+            if (nama == "periksa") { MessageBox.Show(form, Aturan.Laporan(), "Periksa data"); return ""; }
             if (nama == "cadangkan") return Cadangan.PilihLaluSimpan(form);
             if (nama == "pulihkan") return Cadangan.PilihLaluPulihkan(form);
             using (var f = Layar.Buat(nama, id))

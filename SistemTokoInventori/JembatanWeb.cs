@@ -16,6 +16,9 @@ namespace SistemTokoInventori
         private readonly string alamatFoto;
         private readonly Func<string, int, object> bukaLayar;   // membuka jendela WinForms (diisi LapisanWeb)
 
+        // Diisi halaman web: true bila ada keranjang atau catatan yang belum disimpan (lihat LapisanWeb)
+        public bool BelumDisimpan { get; private set; }
+
         public JembatanWeb(string alamatFoto, Func<string, int, object> bukaLayar)
         {
             this.alamatFoto = alamatFoto;
@@ -24,22 +27,24 @@ namespace SistemTokoInventori
 
         public string Tangani(string pesan)
         {
-            var p = json.Deserialize<Dictionary<string, object>>(pesan);
+            object id = null;
             try
             {
+                var p = json.Deserialize<Dictionary<string, object>>(pesan);
+                id = p["id"];
                 var data = p.ContainsKey("data") ? (Dictionary<string, object>)p["data"] : new Dictionary<string, object>();
-                return json.Serialize(new { id = p["id"], ok = true, data = Proses((string)p["aksi"], data) });
+                return json.Serialize(new { id, ok = true, data = Proses((string)p["aksi"], data) });
             }
             catch (Exception ex)
             {
-                string teks = ex is SalahIsian ? ex.Message : "Terjadi kesalahan: " + ex.Message;
-                return json.Serialize(new { id = p["id"], ok = false, pesan = teks });
+                return json.Serialize(new { id, ok = false, pesan = Galat.Pesan(ex) });
             }
         }
 
         private object Proses(string aksi, Dictionary<string, object> d)
         {
             if (aksi == "buka") return bukaLayar((string)d["nama"], (int)Angka(d, "id"));
+            if (aksi == "belumDisimpan") { BelumDisimpan = (bool)d["ada"]; return true; }
 
             using (var db = new Db())
                 switch (aksi)
@@ -75,7 +80,7 @@ namespace SistemTokoInventori
             foreach (var b in daftar)
             {
                 string kategori = GambarBarang.Kategori((string)b["nama"], (string)b["tipe"]), foto = (string)b["foto"];
-                bool adaFoto = foto != null && File.Exists(Path.Combine(GambarBarang.FolderFoto, foto));
+                bool adaFoto = GambarBarang.NamaSah(foto) && File.Exists(Path.Combine(GambarBarang.FolderFoto, foto));
                 b["kategori"] = kategori;
                 b["gambar"] = adaFoto ? alamatFoto + foto : "ilustrasi/" + kategori + ".png";
             }
@@ -125,7 +130,12 @@ namespace SistemTokoInventori
             return d.ContainsKey(k) ? Convert.ToDecimal(d[k], CultureInfo.InvariantCulture) : 0;
         }
 
-        private static string Teks(Dictionary<string, object> d, string k) { return d.ContainsKey(k) ? ((string)d[k]).Trim() : ""; }
+        // Kata pencarian, dipotong 100 huruf
+        private static string Teks(Dictionary<string, object> d, string k)
+        {
+            string s = d.ContainsKey(k) ? ((string)d[k]).Trim() : "";
+            return s.Length > 100 ? s.Substring(0, 100) : s;
+        }
 
         // Baris keranjang: [{ id, qty, harga }, ...]
         private static List<Baris> Isi(Dictionary<string, object> d)

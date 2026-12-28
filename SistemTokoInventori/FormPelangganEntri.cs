@@ -8,8 +8,8 @@ namespace SistemTokoInventori
         public FormPelangganEntri(int id) : base("Pelanggan", "Pelanggan", "ID_Pelanggan", id, new Size(480, 320), "pelanggan")
         {
             Teks("Nama", "Nama", 88);
-            Teks("Telepon", "Telepon", 122);
-            Teks("Alamat", "Alamat", 156);
+            Teks("Telepon", "Telepon", 122, 300, 20);
+            Teks("Alamat", "Alamat", 156, 300, 200);
             Angka("Poin", "Poin", 190);
         }
 

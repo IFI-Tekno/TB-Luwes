@@ -40,6 +40,8 @@ Barang masuk mengikuti jalur yang sama: `masuk.js` → `case "simpanBarangMasuk"
 | `ConnectionManager.cs` | Membuka koneksi, membuat tabel dan view |
 | `DataContoh.cs` | Data awal |
 | `Cadangan.cs` | Mencadangkan dan memulihkan database |
+| `Aturan.cs` | Validasi di database: daftar aturan yang dijadikan trigger SQLite |
+| `Galat.cs` | Mengubah galat teknis menjadi kalimat yang dimengerti pengguna |
 | `Db.cs` | `Jalankan`, `Angka`, `Daftar`, `Satu`, `Simpan`, `Transaksi` |
 | `Toko.cs` | Aturan toko |
 | `JembatanWeb.cs` | Daftar aksi yang bisa diminta halaman web |
@@ -82,7 +84,34 @@ erDiagram
 - `Pengaturan` menyimpan kapasitas gudang.
 - `v_Barang` dan `v_Nota` adalah **view**, yaitu query yang disimpan dengan nama. Jumlah slot dihitung di `v_Barang`.
 
-## 6. Pertanyaan yang mungkin muncul
+## 6. Validasi
+
+Data diperiksa di tiga lapis. Kalau satu lapis terlewat, lapis berikutnya tetap menolak.
+
+| Lapis | Tempat | Contoh |
+|---|---|---|
+| Halaman | `kasir.js`, `masuk.js` | Bertanya dulu bila isian janggal; `1.000` dibaca seribu; tombol Bayar tidak bisa terpicu dua kali |
+| Aplikasi | `Toko.cs`, form entri | Stok cukup, uang bayar cukup, diskon tidak melebihi belanja |
+| Database | `Aturan.cs` | Stok tidak minus, kode tidak kembar, kembalian = bayar - total |
+
+**Aturan database.** Tiap baris di `Aturan.cs` berisi tabel, kolom, syarat, dan pesan. `Pasang()` mengubahnya menjadi *trigger*, yaitu
+perintah yang dijalankan SQLite sendiri sebelum data disimpan. Jadi walaupun `Toko.db` diubah lewat DB Browser, data yang keliru tetap
+ditolak. Daftar yang sama dipakai tombol **Periksa data** di menu untuk mencari data yang sudah terlanjur keliru.
+
+**Antisipasi tindakan pengguna**
+
+| Yang mungkin dilakukan | Yang terjadi |
+|---|---|
+| Uang bayar kelebihan nol (kembalian Rp 100.000 atau lebih) | Ditanya "Sudah benar?" |
+| Diskon lebih dari setengah belanja | Ditanya dulu |
+| Harga beli di atas harga jual, atau jauh berbeda dari sebelumnya | Ditanya dulu |
+| Barang masuk melebihi kapasitas gudang | Ditanya dulu |
+| Menekan Bayar atau Simpan berkali-kali | Hanya tersimpan sekali |
+| Menutup layar saat keranjang atau form masih terisi | Ditanya dulu |
+| Membuka aplikasi dua kali | Yang kedua ditolak |
+| `Toko.db` rusak | File disimpan dengan nama lain, aplikasi tetap bisa dibuka |
+
+## 7. Pertanyaan yang mungkin muncul
 
 **Kenapa ada kelas induk `FormList` dan `FormEntri`?**
 Semua daftar punya cari, tabel, tambah, ubah, hapus. Daripada ditulis empat kali, ditulis sekali di kelas induk. Kelas turunan
@@ -90,6 +119,13 @@ hanya mengisi bagian yang berbeda (pewarisan).
 
 **Bagaimana mencegah SQL injection?**
 Nilai dari pengguna tidak pernah disambung ke teks SQL. Nilainya dikirim sebagai parameter `@p0`, `@p1`, dan seterusnya di `Db.cs`.
+
+**Bagaimana kalau nama barang diisi kode HTML atau JavaScript (XSS)?**
+Semua teks dilewatkan `TB.esc()` di `app.js` sebelum ditampilkan, jadi muncul sebagai tulisan biasa dan tidak dijalankan.
+
+**Kenapa memakai trigger, bukan CHECK di CREATE TABLE?**
+SQLite tidak bisa menambah CHECK ke tabel yang sudah ada tanpa membuat ulang tabelnya. Trigger bisa dipasang ke database lama tanpa
+menyentuh isinya, dan pesannya bisa ditulis sendiri.
 
 **Kenapa harga tidak dikirim dari halaman kasir?**
 Supaya harga yang dipakai selalu yang ada di database. Halaman web hanya mengirim barang mana dan berapa.

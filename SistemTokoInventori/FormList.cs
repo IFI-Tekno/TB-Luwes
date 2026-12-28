@@ -9,7 +9,7 @@ namespace SistemTokoInventori
     // Kolom pertama query harus bernama ID, dan @p0 adalah kata yang dicari.
     public abstract class FormList : Form
     {
-        private readonly TextBox txtCari = new TextBox();
+        private readonly TextBox txtCari = new TextBox { MaxLength = 100 };
         private readonly DataGridView dgv = new DataGridView();
 
         protected abstract string Query { get; }
@@ -72,7 +72,7 @@ namespace SistemTokoInventori
                 using (var db = new Db()) HapusData(db, IdTerpilih);
                 Muat();
             }
-            catch (SalahIsian ex) { MessageBox.Show(ex.Message, "Tidak bisa dihapus"); }
+            catch (Exception ex) { MessageBox.Show(Galat.Pesan(ex), "Tidak bisa dihapus"); }
         }
     }
 }

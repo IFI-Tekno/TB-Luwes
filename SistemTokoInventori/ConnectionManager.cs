@@ -22,17 +22,27 @@ namespace SistemTokoInventori
         // Dipanggil sekali saat aplikasi dibuka (Program.cs)
         public static void Siapkan()
         {
-            bool baru = !File.Exists(FileDb);
+            bool baru = !File.Exists(FileDb) || new FileInfo(FileDb).Length == 0;
             using (var db = new Db())
-            {
-                db.Jalankan(Tabel);
-                if (baru) db.Jalankan(DataContoh.Sql);
+                db.Transaksi(() =>   // kalau terputus di tengah, tidak ada database setengah jadi
+                {
+                    Aturan.Lepas(db);
+                    db.Jalankan(Tabel);
+                    if (baru) db.Jalankan(DataContoh.Sql);
 
-                // Database versi lama belum punya dua kolom ini
-                TambahKolom(db, "Item", "IsiPerSlot", "REAL DEFAULT 0");
-                TambahKolom(db, "Item", "Gambar", "TEXT");
-                db.Jalankan(View);
-            }
+                    // Database versi lama belum punya dua kolom ini
+                    TambahKolom(db, "Item", "IsiPerSlot", "REAL DEFAULT 0");
+                    TambahKolom(db, "Item", "Gambar", "TEXT");
+                    db.Jalankan(View);
+                    Aturan.Pasang(db);
+                });
+        }
+
+        // Toko.db yang rusak tidak dihapus, hanya diganti namanya, lalu dibuat yang baru
+        public static void MulaiBaru()
+        {
+            File.Move(FileDb, Path.Combine(Folder, "Toko-rusak-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".db"));
+            Siapkan();
         }
 
         private static void TambahKolom(Db db, string tabel, string kolom, string tipe)

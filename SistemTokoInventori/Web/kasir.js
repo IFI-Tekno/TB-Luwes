@@ -11,7 +11,9 @@ async function muat() {
   const p = await TB.panggil('pelanggan');
   pelanggan = p.daftar;
   nilaiPoin = p.nilaiPoin;
+  const terpilih = $('pelanggan').value;
   $('pelanggan').innerHTML = '<option value="">Pembeli umum</option>' + pelanggan.map(x => `<option value="${x.id}">${TB.esc(x.nama)} · ${TB.angka(x.poin)} poin</option>`).join('');
+  $('pelanggan').value = pelanggan.some(x => x.id == terpilih) ? terpilih : '';
   tampilBarang();
   tampilKeranjang();
 }
@@ -30,7 +32,7 @@ function tampilBarang() {
     const isi = keranjang.find(k => k.b.id === b.id);
     return `<button class="kartu-barang" data-id="${b.id}" aria-disabled="${b.berstok && b.stok <= 0}">
       ${isi ? `<span class="di-keranjang">${TB.angka(isi.qty)}</span>` : ''}
-      <div class="foto" style="background:${TB.kategori[b.kategori][2]}"><img src="${b.gambar}" alt=""></div>
+      <div class="foto" style="background:${TB.kategori[b.kategori][2]}"><img src="${TB.esc(b.gambar)}" alt=""></div>
       <div class="isi"><div class="nama">${TB.esc(b.nama)}</div><div class="harga angka">${TB.rp(b.harga)}</div>
         <div class="stok">${b.berstok ? `Stok ${TB.angka(b.stok)} ${TB.esc(b.satuan)}` : 'Tanpa stok'} ${TB.lencanaStok(b)}</div></div></button>`;
   }).join('') || TB.kosong('Tidak ada barang yang cocok.');
@@ -40,6 +42,7 @@ function tampilBarang() {
 function ubahQty(id, qty) {
   const b = barang.find(x => x.id === id);
   if (b.berstok && qty > b.stok) { TB.kabar(`Stok ${b.nama} hanya ${TB.angka(b.stok)} ${b.satuan}.`, true); qty = b.stok; }
+  qty = Math.round(qty * 100) / 100;
   const isi = keranjang.find(k => k.b.id === id);
   if (qty <= 0) keranjang = keranjang.filter(k => k !== isi);
   else if (isi) isi.qty = qty;
@@ -51,11 +54,12 @@ function ubahQty(id, qty) {
 const qtyDi = id => keranjang.find(k => k.b.id === id)?.qty || 0;
 
 function tampilKeranjang() {
-  $('keranjang').innerHTML = keranjang.map(({ b, qty }) => `<div class="baris" data-id="${b.id}"><img src="${b.gambar}" alt="">
-      <div style="min-width:0"><div class="nm">${TB.esc(b.nama)}</div><div class="sb">${TB.rp(b.harga)} × ${TB.angka(qty)} = <b>${TB.rp(b.harga * qty)}</b></div></div>
-      <div class="stepper"><button data-ubah="-1" aria-label="Kurangi">−</button><input value="${qty}" aria-label="Jumlah"><button data-ubah="1" aria-label="Tambah">+</button></div></div>`).join('')
+  $('keranjang').innerHTML = keranjang.map(({ b, qty }) => `<div class="baris" data-id="${b.id}"><img src="${TB.esc(b.gambar)}" alt="">
+      <div style="min-width:0"><div class="nm">${TB.esc(b.nama)}</div><div class="sb">${TB.rp(b.harga)} × ${TB.angka(qty)} = <b>${TB.rp(TB.kali(qty, b.harga))}</b></div></div>
+      <div class="stepper"><button data-ubah="-1" aria-label="Kurangi">−</button><input value="${String(qty).replace('.', ',')}" inputmode="decimal" maxlength="10" aria-label="Jumlah"><button data-ubah="1" aria-label="Tambah">+</button></div></div>`).join('')
     || TB.kosong('Keranjang masih kosong.<br>Klik barang di kiri untuk menambahkan.');
   tampilTotal();
+  TB.belumDisimpan(keranjang.length > 0);
 }
 
 // ---------- Hitungan ----------
@@ -64,7 +68,7 @@ const isiUang = (id, v) => { $(id).value = v ? v.toLocaleString('id-ID') : ''; }
 
 function hitung() {
   const pembeli = pelanggan.find(p => p.id == $('pelanggan').value);
-  const belanja = keranjang.reduce((jumlah, k) => jumlah + k.b.harga * k.qty, 0);
+  const belanja = keranjang.reduce((jumlah, k) => jumlah + TB.kali(k.qty, k.b.harga), 0);
   const sisa = Math.max(0, belanja - uang('diskon'));                                      // yang bisa dibayar dengan poin
   const poinMaks = pembeli ? Math.min(pembeli.poin, Math.ceil(sisa / nilaiPoin)) : 0;
   const total = Math.max(0, sisa - uang('poin') * nilaiPoin);
@@ -85,14 +89,26 @@ function tampilTotal() {
 }
 
 // ---------- Bayar ----------
+// Isian yang boleh, tapi biasanya salah ketik. Kasir ditanya dulu sebelum disimpan.
+function janggal(h) {
+  if (h.belanja && uang('diskon') > h.belanja / 2) return `Diskon ${TB.rp(uang('diskon'))} lebih dari setengah belanja.`;
+  if (h.kembalian >= 100000) return `Kembaliannya ${TB.rp(h.kembalian)}. Uang bayar ${TB.rp(uang('bayar'))} mungkin kelebihan nol.`;
+  return '';
+}
+
 async function bayar() {
+  if ($('btnBayar').disabled) return;   // F9 atau klik dua kali tidak membuat dua nota
+  $('btnBayar').disabled = true;
+  try { await simpanNota(); } finally { $('btnBayar').disabled = false; }
+}
+
+async function simpanNota() {
   const h = hitung();
-  $('btnBayar').disabled = true;   // mencegah klik dua kali
+  if (janggal(h) && !await TB.tanya('Sudah benar?', janggal(h), 'Ya, simpan')) return;
   const nota = await TB.panggil('bayar', {
     idPelanggan: h.pembeli?.id ?? null, diskon: uang('diskon'), poin: uang('poin'), bayar: uang('bayar'),
     isi: keranjang.map(k => ({ id: k.b.id, qty: k.qty })),
   });
-  $('btnBayar').disabled = false;
   if (!nota) return;               // ditolak C#, pesannya sudah tampil
   notaTerakhir = nota;
   $('judulLunas').textContent = 'Lunas, nota ' + TB.nota(nota.id);
@@ -105,7 +121,7 @@ async function bayar() {
 function transaksiBaru() {
   $('lunas').classList.remove('buka');
   keranjang = [];
-  ['diskon', 'poin', 'bayar'].forEach(id => $(id).value = '');
+  ['pelanggan', 'diskon', 'poin', 'bayar'].forEach(id => $(id).value = '');
   muat();
 }
 
@@ -123,10 +139,6 @@ async function riwayat() {
   };
 }
 
-async function tutup() {
-  if (!keranjang.length || await TB.tanya('Tutup kasir?', 'Barang di keranjang belum dibayar dan akan hilang.', 'Tutup')) TB.tutup();
-}
-
 // ---------- Kejadian ----------
 $('chips').onclick = e => { if (e.target.dataset.k !== undefined) { kategori = e.target.dataset.k; tampilBarang(); } };
 $('cari').oninput = tampilBarang;
@@ -137,7 +149,11 @@ $('katalog').onclick = e => {
   ubahQty(+kartu.dataset.id, qtyDi(+kartu.dataset.id) + 1);
 };
 $('keranjang').onclick = e => { const id = +e.target.closest('.baris')?.dataset.id; if (e.target.dataset.ubah) ubahQty(id, qtyDi(id) + Number(e.target.dataset.ubah)); };
-$('keranjang').onchange = e => ubahQty(+e.target.closest('.baris').dataset.id, Number(e.target.value.replace(',', '.')) || 0);
+$('keranjang').onchange = e => {
+  const qty = TB.baca(e.target.value);
+  if (qty >= 0) ubahQty(+e.target.closest('.baris').dataset.id, qty);
+  else { TB.kabar('Jumlah harus angka. Untuk membuang barang, isi 0.', true); tampilKeranjang(); }
+};
 $('pelanggan').onchange = () => { isiUang('poin', 0); tampilTotal(); };
 ['diskon', 'poin', 'bayar'].forEach(id => $(id).oninput = () => { isiUang(id, uang(id)); tampilTotal(); });
 $('btnMaks').onclick = () => { isiUang('poin', hitung().poinMaks); tampilTotal(); };
@@ -149,21 +165,20 @@ $('btnStruk').onclick = () => cetakStruk(notaTerakhir);
 $('btnRiwayat').onclick = riwayat;
 $('cariNota').oninput = riwayat;
 $('bayang').onclick = () => TB.laci('riwayat', false);
-$('btnTutup').onclick = tutup;
+$('btnTutup').onclick = TB.tutup;
 
 document.onkeydown = e => {
   if (document.querySelector('dialog')) return;
   const lunas = $('lunas').classList.contains('buka');
   if (lunas) { if (e.key.toLowerCase() === 'p') cetakStruk(notaTerakhir); if (e.key === 'Escape') transaksiBaru(); return; }
-  if (e.key === 'F9') bayar();
+  if (e.key === 'F9' && !TB.adaLaci()) bayar();
   if (e.key === 'F2') riwayat();
   if (e.key === '/' && document.activeElement.tagName !== 'INPUT') { e.preventDefault(); $('cari').focus(); }
   if (e.key === 'Enter' && document.activeElement === $('cari')) document.querySelector('.kartu-barang')?.click();
   if (e.key === 'Escape') {
-    e.preventDefault();            // supaya dialog yang baru dibuka tidak ikut tertutup oleh Esc yang sama
     if (TB.adaLaci()) TB.laci('riwayat', false);
     else if ($('cari').value) { $('cari').value = ''; tampilBarang(); }
-    else tutup();
+    else TB.tutup();
   }
 };
 

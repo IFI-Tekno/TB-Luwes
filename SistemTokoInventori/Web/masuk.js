@@ -32,20 +32,49 @@ function tampilMasuk() {
   $('daftarMasuk').innerHTML = masuk.map(({ b, qty, harga }, i) => `<div class="masuk" data-i="${i}"><div style="min-width:0"><b>${TB.esc(b.nama)}</b><small>${TB.esc(b.satuan)}</small></div>
     <input type="number" min="0" data-isi="qty" value="${qty}" aria-label="Jumlah"><input type="number" min="0" data-isi="harga" value="${harga}" aria-label="Harga beli"><button data-buang aria-label="Buang">×</button></div>`).join('');
   tampilTotalMasuk();
+  TB.belumDisimpan(masuk.length > 0);
+}
+
+async function tutupMasuk() {
+  if (masuk.length && !await TB.tanya('Tutup barang masuk?', 'Barang yang sudah ditulis belum disimpan dan akan hilang.', 'Tutup')) return;
+  selesaiMasuk();
+}
+
+function selesaiMasuk() {
+  masuk = [];
+  TB.belumDisimpan(false);
+  TB.laci('masuk', false);
+}
+
+const slotNanti = () => terpakai() + masuk.reduce((jumlah, { b, qty }) => jumlah + (b.isiPerSlot ? Math.ceil((b.stok + qty) / b.isiPerSlot) - b.slot : 0), 0);
+
+// Isian yang boleh, tapi biasanya salah ketik. Ditanyakan dulu sebelum disimpan.
+function janggalMasuk() {
+  for (const { b, harga } of masuk) {
+    if (harga >= b.harga) return `Harga beli ${b.nama} ${TB.rp(harga)}, padahal dijual ${TB.rp(b.harga)}. Barang ini jadi tidak untung.`;
+    if (b.hargaBeli && (harga > b.hargaBeli * 2 || harga < b.hargaBeli / 2)) return `Harga beli ${b.nama} ${TB.rp(harga)}, jauh berbeda dari sebelumnya ${TB.rp(b.hargaBeli)}.`;
+  }
+  return slotNanti() > kapasitas ? `Gudang akan terisi ${slotNanti()} dari ${kapasitas} slot, melebihi kapasitas.` : '';
 }
 
 function tampilTotalMasuk() {
-  $('totalMasuk').textContent = TB.rp(masuk.reduce((jumlah, m) => jumlah + m.qty * m.harga, 0));
-  const tambahan = masuk.reduce((jumlah, { b, qty }) => jumlah + (b.isiPerSlot ? Math.ceil((b.stok + qty) / b.isiPerSlot) - b.slot : 0), 0);
-  const nanti = terpakai() + tambahan;
+  $('totalMasuk').textContent = TB.rp(masuk.reduce((jumlah, m) => jumlah + TB.kali(m.qty, m.harga), 0));
+  const nanti = slotNanti();
   $('ketMasuk').textContent = !masuk.length ? 'Pilih barang yang datang, lalu isi jumlah dan harga belinya.'
     : `Setelah disimpan, gudang terisi ${nanti} dari ${kapasitas} slot.` + (nanti > kapasitas ? ' Melebihi kapasitas.' : '');
 }
 
 async function simpanMasuk() {
+  if ($('btnSimpanMasuk').disabled) return;   // klik dua kali tidak menyimpan dua catatan
+  $('btnSimpanMasuk').disabled = true;
+  try { await kirimMasuk(); } finally { $('btnSimpanMasuk').disabled = false; }
+}
+
+async function kirimMasuk() {
+  if (masuk.every(m => m.harga > 0 && m.qty > 0) && janggalMasuk() && !await TB.tanya('Sudah benar?', janggalMasuk(), 'Ya, simpan')) return;
   const id = await TB.panggil('simpanBarangMasuk', { idSupplier: Number($('supplier').value), isi: masuk.map(m => ({ id: m.b.id, qty: m.qty, harga: m.harga })) });
   if (!id) return;
-  TB.laci('masuk', false);
+  selesaiMasuk();
   TB.kabar('Barang masuk dicatat, stok sudah bertambah.');
   muat();
 }
@@ -61,6 +90,7 @@ $('pilihBarang').onchange = e => { tambahMasuk(barang.find(b => b.id == e.target
 $('daftarMasuk').oninput = e => { masuk[e.target.closest('.masuk').dataset.i][e.target.dataset.isi] = Number(e.target.value); tampilTotalMasuk(); };
 $('daftarMasuk').onclick = e => { if ('buang' in e.target.dataset) { masuk.splice(e.target.closest('.masuk').dataset.i, 1); tampilMasuk(); } };
 $('btnSimpanMasuk').onclick = simpanMasuk;
+$('btnTutupMasuk').onclick = tutupMasuk;
 $('riwayatMasuk').onclick = async e => {
   const id = e.target.dataset.hapus;
   if (id && await TB.tanya('Hapus catatan ini?', 'Stok dari pembelian ini dikurangi lagi.') && await TB.panggil('hapusBarangMasuk', { id: +id })) { muat(); tampilRiwayat(); }

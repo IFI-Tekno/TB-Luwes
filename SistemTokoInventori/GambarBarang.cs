@@ -2,6 +2,7 @@ using System;
 using System.Drawing;
 using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
 
 namespace SistemTokoInventori
 {
@@ -33,6 +34,9 @@ namespace SistemTokoInventori
             return cocok == null ? "umum" : cocok[0];
         }
 
+        // Hanya huruf, angka, titik, dan strip, jadi tidak bisa menunjuk ke luar folder foto (misalnya ..\Toko.db)
+        public static bool NamaSah(string nama) { return !string.IsNullOrEmpty(nama) && Regex.IsMatch(nama, @"^[0-9A-Za-z_-]+\.[0-9A-Za-z]+$"); }
+
         public static Image Ilustrasi(string nama)
         {
             return Baca(Path.Combine(ConnectionManager.Folder, "Web", "ilustrasi", nama + ".png"));
@@ -45,6 +49,8 @@ namespace SistemTokoInventori
             catch (Exception) { return null; }
         }
 
+        public const long MaksUkuran = 10 * 1024 * 1024;
+
         // Salin foto ke folder aplikasi dan kembalikan nama filenya
         public static string SimpanFoto(string asal)
         {
@@ -56,7 +62,7 @@ namespace SistemTokoInventori
 
         public static void HapusFoto(string nama)
         {
-            if (!string.IsNullOrEmpty(nama)) File.Delete(Path.Combine(FolderFoto, nama));
+            if (NamaSah(nama)) File.Delete(Path.Combine(FolderFoto, nama));
         }
     }
 }

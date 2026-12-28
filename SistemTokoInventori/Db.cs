@@ -27,10 +27,10 @@ namespace SistemTokoInventori
             return cmd;
         }
 
-        // INSERT / UPDATE / DELETE
-        public void Jalankan(string sql, params object[] nilai)
+        // INSERT / UPDATE / DELETE. Mengembalikan jumlah baris yang berubah.
+        public int Jalankan(string sql, params object[] nilai)
         {
-            using (var cmd = Perintah(sql, nilai)) cmd.ExecuteNonQuery();
+            using (var cmd = Perintah(sql, nilai)) return cmd.ExecuteNonQuery();
         }
 
         // Satu angka, misalnya COUNT(*) atau SUM(...); 0 bila kosong

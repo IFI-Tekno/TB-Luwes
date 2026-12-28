@@ -61,15 +61,17 @@ const posisi = d => `left:${d.x}px;top:${d.y}px;width:${d.w}px;height:${d.h}px`;
 function kotakBarang(b) {
   const baris = Math.floor((b.h - 14) / 16);          // berapa baris teks yang muat
   const teks = b.w < 56 || baris < 1 ? '' : `<div class="n" style="-webkit-line-clamp:${Math.max(1, baris - 1)}">${TB.esc(b.nama)}</div>` + (baris > 1 ? `<div class="s">${b.slot} slot</div>` : '');
-  const gambar = b.w > 100 && b.h > 90 ? `<img src="${b.gambar}" alt="">` : '';
+  const gambar = b.w > 100 && b.h > 90 ? `<img src="${TB.esc(b.gambar)}" alt="">` : '';
   return `<div class="blok muncul ${b.id === dipilih ? 'dipilih' : ''}" data-id="${b.id}" title="${TB.esc(b.nama)}: ${b.slot} slot" style="${posisi(b)};background:${warna(b)}">${teks}${gambar}</div>`;
 }
 
 // ---------- Denah rak: satu kotak = satu slot ----------
+const MAKS_KOTAK = 10000;   // lebih dari ini browser menjadi lambat
+
 function gambarDenah() {
   const slot = barang.filter(b => b.slot).sort((a, b) => a.kategori.localeCompare(b.kategori) || b.slot - a.slot)
-    .flatMap(b => Array.from({ length: b.slot }, (_, i) => ({ b, isi: Math.min(1, b.stok / b.isiPerSlot - i) })));   // slot terakhir bisa belum penuh
-  const jumlah = Math.max(kapasitas, slot.length);
+    .flatMap(b => Array.from({ length: Math.min(b.slot, MAKS_KOTAK) }, (_, i) => ({ b, isi: Math.min(1, b.stok / b.isiPerSlot - i) })));   // slot terakhir bisa belum penuh
+  const jumlah = Math.min(MAKS_KOTAK, Math.max(kapasitas, slot.length));
   $('kanvas').innerHTML = `<div class="denah">${Array.from({ length: jumlah }, (_, i) => {
     const s = slot[i];
     return s ? `<div class="slot ${s.b.id === dipilih ? 'dipilih' : ''}" data-id="${s.b.id}" title="${TB.esc(s.b.nama)}"><div class="isi-slot" style="height:${s.isi * 100}%;background:${warna(s.b)}"></div></div>`
@@ -81,13 +83,13 @@ function gambarDenah() {
 function tampilPanel() {
   const b = barang.find(x => x.id === dipilih);
   if (!b) {
-    const baris = x => `<button data-id="${x.id}"><img src="${x.gambar}" alt=""><span style="flex:1">${TB.esc(x.nama)}</span>${TB.lencanaStok(x) || x.slot + ' slot'}</button>`;
+    const baris = x => `<button data-id="${x.id}"><img src="${TB.esc(x.gambar)}" alt=""><span style="flex:1">${TB.esc(x.nama)}</span>${TB.lencanaStok(x) || x.slot + ' slot'}</button>`;
     const restok = barang.filter(x => x.restok);
     $('panel').innerHTML = `<div class="judul-kecil" style="margin-top:0">Perlu restok (${restok.length})</div><div class="daftar-kecil">${restok.map(baris).join('') || '<div class="catatan">Semua stok aman.</div>'}</div>
       <div class="judul-kecil">Paling makan tempat</div><div class="daftar-kecil">${urutSlot([...barang]).slice(0, 5).map(baris).join('')}</div>`;
     return;
   }
-  $('panel').innerHTML = `<div class="foto" style="background:${TB.kategori[b.kategori][2]}"><img src="${b.gambar}" alt=""></div>
+  $('panel').innerHTML = `<div class="foto" style="background:${TB.kategori[b.kategori][2]}"><img src="${TB.esc(b.gambar)}" alt=""></div>
     <h2>${TB.esc(b.nama)} ${TB.lencanaStok(b)}</h2><div class="catatan">${TB.esc(b.supplier)}<br>Beli ${TB.rp(b.hargaBeli || 0)}, jual ${TB.rp(b.harga)}</div>
     ${b.berstok ? `<div class="stat"><div><small>Stok</small><b>${TB.angka(b.stok)}</b> ${TB.esc(b.satuan)}</div><div><small>Batas minimum</small><b>${TB.angka(b.minStok)}</b></div>
       <div><small>Slot dipakai</small><b>${b.slot}</b> (${persen(b.slot)})</div><div><small>Isi per slot</small><b>${TB.angka(b.isiPerSlot)}</b></div></div>` : '<div class="catatan">Barang ini tidak memakai stok.</div>'}
@@ -123,13 +125,14 @@ $('hanyaRestok').onclick = e => { e.target.setAttribute('aria-pressed', e.target
 $('btnMasuk').onclick = () => bukaMasuk();
 $('btnBaru').onclick = () => entri(0);
 $('btnTutup').onclick = TB.tutup;
-$('bayang').onclick = () => TB.laci('masuk', false);
+$('bayang').onclick = () => tutupMasuk();   // ada di masuk.js
 window.onresize = tampil;
 document.onkeydown = e => {
   if (document.querySelector('dialog')) return;
   if (e.key === '/' && document.activeElement.tagName !== 'INPUT') { e.preventDefault(); $('cari').focus(); }
   if (e.key === 'Escape') {
-    if (TB.adaLaci()) TB.laci('masuk', false);
+    e.preventDefault();            // supaya dialog yang baru dibuka tidak ikut tertutup oleh Esc yang sama
+    if (TB.adaLaci()) tutupMasuk();
     else if (dipilih) { dipilih = 0; tampil(); }
     else TB.tutup();
   }

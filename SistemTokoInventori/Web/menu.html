@@ -19,7 +19,7 @@
   <button class="ubin" data-menu="Supplier" style="background:#FDF4E0"><h2><span class="no">4</span>Supplier</h2><div id="supplier"></div><img src="ilustrasi/supplier.png" alt=""></button>
 </main>
 <footer><span>Tekan 1–4 untuk membuka menu</span>
-  <button class="tombol kecil" id="btnCadangkan">Cadangkan data</button><button class="tombol kecil" id="btnPulihkan">Pulihkan data</button></footer>
+  <button class="tombol kecil" id="btnPeriksa">Periksa data</button><button class="tombol kecil" id="btnCadangkan">Cadangkan data</button><button class="tombol kecil" id="btnPulihkan">Pulihkan data</button></footer>
 <script src="app.js"></script>
 <script>
 async function muat() {
@@ -42,6 +42,7 @@ async function data(aksi) {
   if (hasil) TB.kabar(hasil);
   muat();
 }
+$('btnPeriksa').onclick = () => TB.buka('periksa');
 $('btnCadangkan').onclick = () => data('cadangkan');
 $('btnPulihkan').onclick = () => data('pulihkan');
 
