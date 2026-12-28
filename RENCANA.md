@@ -155,8 +155,6 @@ flowchart TD
     M --> G[Gudang]
     M --> K[Keluar Masuk]
     M --> S[Supplier]
-    M --> U[Pengguna, khusus pemilik]
-    U --> U1[List Pengguna] --> U2[Entri Pengguna]
     M --> C[Cadangkan, Pulihkan, Periksa data]
     G --> G1[Peta WizTree dan mesin waktu]
     G --> G2[List Barang] --> G3[Entri Barang]

@@ -17,9 +17,8 @@
     <div class="meter"><span id="slot"></span><div class="rel"><i id="isi"></i></div></div></button>
   <button class="ubin" data-menu="Mutasi" style="background:#EAF6EF"><h2><span class="no">2</span>Keluar Masuk</h2><div id="mutasi"></div><img src="ilustrasi/mutasi.png" alt=""></button>
   <button class="ubin" data-menu="Supplier" style="background:#FDF4E0"><h2><span class="no">3</span>Supplier</h2><div id="supplier"></div><img src="ilustrasi/supplier.png" alt=""></button>
-  <button class="ubin khusus-pemilik" data-menu="Pengguna" style="background:#E9F1FD"><h2><span class="no">4</span>Pengguna</h2><div id="pengguna"></div><img src="ilustrasi/pengguna.png" alt=""></button>
 </main>
-<footer><span>Tekan 1–4 untuk membuka menu</span><button class="tombol kecil" id="btnPeriksa">Periksa data</button>
+<footer><span>Tekan 1–3 untuk membuka menu</span><button class="tombol kecil" id="btnPeriksa">Periksa data</button>
   <button class="tombol kecil khusus-pemilik" id="btnCadangkan">Cadangkan data</button><button class="tombol kecil khusus-pemilik" id="btnPulihkan">Pulihkan data</button></footer>
 <script src="app.js"></script>
 <script>
@@ -32,7 +31,6 @@ async function muat() {
   $('gudang').innerHTML = `${r.barang} barang, ${r.bad} slot bad stock` + r.peringatan.slice(0, 2).map(p => `<br><span class="lencana waspada">${TB.esc(p)}</span>`).join('');
   $('mutasi').textContent = r.hariIni ? `${r.hariIni} catatan hari ini` : 'Belum ada catatan hari ini';
   $('supplier').innerHTML = `${r.supplier} pemasok` + (r.belanja ? `<br><span class="lencana waspada">${r.belanja} barang perlu dibeli</span>` : '');
-  $('pengguna').textContent = `${r.pengguna} akun`;
   const persen = Math.floor(r.terisi * 100 / r.kapasitas);
   $('slot').textContent = `${persen}% terisi, ${r.terisi} dari ${r.kapasitas} slot`;
   $('isi').style.cssText = `width:${persen}%;background:${TB.warnaIsi(persen)}`;
@@ -52,7 +50,7 @@ $('btnGanti').onclick = () => buka('gantiAkun');
 
 const ubin = [...document.querySelectorAll('.ubin')];
 ubin.forEach(u => u.onclick = () => buka(u.dataset.menu));
-document.onkeydown = e => { const u = ubin['1234'.indexOf(e.key)]; if (u?.offsetParent) u.click(); };
+document.onkeydown = e => ubin['123'.indexOf(e.key)]?.click();
 muat();
 </script>
 </body>

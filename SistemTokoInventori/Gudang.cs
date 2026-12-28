@@ -136,7 +136,7 @@ namespace SistemTokoInventori
         // ---------- Angka-angka di menu utama ----------
         public static Dictionary<string, object> Ringkasan(Db db)
         {
-            var r = db.Satu(@"SELECT (SELECT COUNT(*) FROM Barang) AS barang, (SELECT COUNT(*) FROM Supplier) AS supplier, (SELECT COUNT(*) FROM Pengguna) AS pengguna,
+            var r = db.Satu(@"SELECT (SELECT COUNT(*) FROM Barang) AS barang, (SELECT COUNT(*) FROM Supplier) AS supplier,
                                      (SELECT COUNT(*) FROM Mutasi WHERE Tanggal >= date('now', 'localtime')) AS hariIni,
                                      (SELECT COUNT(*) FROM v_Barang WHERE saranBeli > 0) AS belanja,
                                      SUM(CASE WHEN jenis = 'Normal' THEN terisi ELSE 0 END) AS terisi, SUM(CASE WHEN jenis = 'Normal' THEN kapasitas ELSE 0 END) AS kapasitas,

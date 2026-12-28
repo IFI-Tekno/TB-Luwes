@@ -25,7 +25,6 @@ Build dan Rebuild tidak menghapus data. Untuk kembali ke data contoh, tutup apli
 | Gudang | Peta isi gudang per rak, area bad stock, mesin waktu, barang mengendap, data barang, data rak |
 | Keluar Masuk | Mencatat barang masuk, keluar, dan bad stock, beserta riwayatnya |
 | Supplier | Data supplier, daftar belanja, persen barang cacat |
-| Pengguna | Akun dan hak akses (hanya pemilik) |
 
 Isi tiap rak paling banyak 100%. Peringatan muncul mulai 90%.
 
@@ -35,7 +34,7 @@ Isi tiap rak paling banyak 100%. Peringatan muncul mulai 90%.
 - **Daftar belanja** di layar Supplier menggabungkan semua supplier beserta total biayanya.
 
 ## Pintasan
-`1` sampai `4` membuka menu, `/` mencari, `Esc` menutup. Di form entri: `Enter` simpan, `Esc` batal.
+`1` sampai `3` membuka menu, `/` mencari, `Esc` menutup. Di form entri: `Enter` simpan, `Esc` batal.
 
 ## Kalau WebView2 tidak ada
 WebView2 Runtime biasanya sudah terpasang di Windows 10 dan 11. Tanpa itu semua layar tampil sebagai Form List WinForms, dan
