@@ -21,7 +21,7 @@ namespace SistemTokoInventori
         // Diisi turunan: lempar SalahIsian bila ada yang keliru, atau tambahkan kolom ke data
         protected virtual void Periksa(Db db, Dictionary<string, object> data) { }
         // Dipanggil setelah data benar-benar tersimpan
-        protected virtual void Tersimpan() { }
+        protected virtual void Tersimpan(Db db) { }
         // Dipanggil setelah data lama dimuat ke isian
         protected virtual void Dimuat(Dictionary<string, object> data) { }
 
@@ -51,17 +51,40 @@ namespace SistemTokoInventori
             return Tambah(new NumericUpDown { Maximum = 999999999, DecimalPlaces = desimal, ThousandsSeparator = true }, kolom, label, y, 150);
         }
 
-        protected ComboBox Pilihan(string kolom, string label, int y)
+        protected DateTimePicker Tanggal(string kolom, string label, int y)
         {
-            return Tambah(new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList }, kolom, label, y, 220);
+            return Tambah(new DateTimePicker { Format = DateTimePickerFormat.Custom, CustomFormat = "dd/MM/yyyy  HH:mm" }, kolom, label, y, 180);
+        }
+
+        // Pilihan tetap, misalnya Aktif / Nonaktif
+        protected ComboBox Pilihan(string kolom, string label, int y, params object[] isi)
+        {
+            var c = Tambah(new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList }, kolom, label, y, 260);
+            c.Items.AddRange(isi);
+            if (isi.Length > 0) c.SelectedIndex = 0;
+            return c;
+        }
+
+        // Pilihan dari tabel lain (kolom ID dan Nama), diawali baris kosong
+        protected void PilihanTabel(string kolom, string label, int y, string sql, string kosong)
+        {
+            var c = Tambah(new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, DisplayMember = "Nama", ValueMember = "ID" }, kolom, label, y, 260);
+            using (var db = new Db())
+                c.DataSource = db.Tabel("SELECT NULL AS ID, '" + kosong + "' AS Nama UNION ALL SELECT * FROM (" + sql + ")");
         }
 
         private T Tambah<T>(T kontrol, string kolom, string label, int y, int lebar) where T : Control
         {
+            isian[kolom] = kontrol;
+            return Bebas(kontrol, label, y, lebar);
+        }
+
+        // Isian yang tidak langsung disimpan ke kolom, misalnya sandi
+        protected T Bebas<T>(T kontrol, string label, int y, int lebar) where T : Control
+        {
             Controls.Add(new Label { Text = label, Location = new Point(24, y + 3), Size = new Size(108, 22) });
             kontrol.SetBounds(134, y, lebar, 24);
             Controls.Add(kontrol);
-            isian[kolom] = kontrol;
             return kontrol;
         }
 
@@ -90,8 +113,8 @@ namespace SistemTokoInventori
                     var data = isian.ToDictionary(i => i.Key, i => Baca(i.Value));
                     Periksa(db, data);
                     Id = (int)db.Simpan(tabel, kolomId, Id, data);
+                    Tersimpan(db);
                 }
-                Tersimpan();
                 DialogResult = DialogResult.OK;   // menutup form
             }
             catch (Exception ex) { lblGalat.Text = Galat.Pesan(ex); }   // termasuk pesan dari trigger SQLite (Aturan.cs)
@@ -102,6 +125,7 @@ namespace SistemTokoInventori
         private static object Baca(Control c)
         {
             if (c is NumericUpDown) return ((NumericUpDown)c).Value;
+            if (c is DateTimePicker) return ((DateTimePicker)c).Value.ToString("yyyy-MM-dd HH:mm");
             if (c is ComboBox) return ((ComboBox)c).DataSource == null ? ((ComboBox)c).SelectedItem : ((ComboBox)c).SelectedValue;
             return c.Text.Trim() == "" ? null : c.Text.Trim();   // kosong disimpan sebagai NULL
         }
@@ -110,6 +134,7 @@ namespace SistemTokoInventori
         {
             if (nilai == null) return;
             if (c is NumericUpDown) ((NumericUpDown)c).Value = Math.Min(((NumericUpDown)c).Maximum, Math.Max(0, Convert.ToDecimal(nilai)));
+            else if (c is DateTimePicker) ((DateTimePicker)c).Value = DateTime.Parse((string)nilai);
             else if (c is ComboBox && ((ComboBox)c).DataSource != null) ((ComboBox)c).SelectedValue = nilai;
             else if (c is ComboBox) ((ComboBox)c).SelectedItem = nilai;
             else c.Text = nilai.ToString();

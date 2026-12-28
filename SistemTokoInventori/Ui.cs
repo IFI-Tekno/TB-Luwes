@@ -24,7 +24,6 @@ namespace SistemTokoInventori
         private static readonly CultureInfo Indonesia = new CultureInfo("id-ID");
         public static string Rp(decimal v) { return "Rp " + v.ToString("#,##0", Indonesia); }
         public static string Angka(object v) { return Convert.ToDecimal(v).ToString("#,##0.##", Indonesia); }
-        public static string Nota(object id) { return "#" + Convert.ToInt64(id).ToString("0000"); }
 
         // Header gelap dengan judul, keterangan, dan ilustrasi di kanan
         public static void Header(Form f, string judul, string ket, string ilustrasi)

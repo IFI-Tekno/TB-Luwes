@@ -4,7 +4,9 @@
 .meteran .angka-besar small { font-weight: 400; color: #C8D0DA; font-size: 12px; }
 .meteran .bar { height: 10px; border-radius: 5px; background: rgba(255, 255, 255, .14); overflow: hidden; margin-top: 5px; }
 .meteran .bar i { display: block; height: 100%; width: 0; border-radius: 5px; transition: width .9s var(--lentur), background .4s; }
-.gudang { display: grid; grid-template-columns: minmax(0, 1fr) 330px; grid-template-rows: minmax(0, 1fr) 236px; height: calc(100vh - 64px); }
+.gudang { display: grid; grid-template-columns: minmax(0, 1fr) 330px; grid-template-rows: minmax(0, 1fr) 210px; flex: 1; min-height: 0; }
+body { display: flex; flex-direction: column; }
+.atas { flex: none; }
 .peta { padding: 12px 14px 10px 16px; display: flex; flex-direction: column; min-height: 0; }
 .alat { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
 .alat .pisah { width: 1px; height: 22px; background: var(--garis-kuat); margin: 0 6px; }
@@ -19,8 +21,10 @@
 .blok img { position: absolute; right: 6px; bottom: 4px; width: 42%; max-width: 120px; max-height: 60%; object-fit: contain; opacity: .95; pointer-events: none; }
 .blok.kosong-slot { color: var(--redup); border-color: var(--kartu); background: repeating-linear-gradient(-45deg, #F4F5F7 0 10px, #ECEEF1 10px 20px); }
 .blok.grup { padding: 0; background: #F1F3F6 !important; cursor: default; border-color: var(--kartu); }
-.blok.grup > .judul-grup { position: absolute; left: 6px; top: 3px; font-size: 11.5px; font-weight: 700; color: var(--teks); }
-.denah { display: grid; grid-template-columns: repeat(auto-fill, minmax(48px, 1fr)); gap: 6px; padding: 12px; height: 100%; overflow-y: auto; align-content: start; }
+.blok.grup > .judul-grup { position: absolute; left: 6px; right: 4px; top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 11.5px; font-weight: 700; color: var(--teks); }
+.denah { padding: 12px; height: 100%; overflow-y: auto; }
+.denah h3 { font-size: 12.5px; margin: 0 0 5px; }
+.denah .deret { display: grid; grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); gap: 5px; margin-bottom: 12px; }
 .slot { aspect-ratio: 1.6; border-radius: 6px; background: #EEF0F3; position: relative; overflow: hidden; cursor: pointer; animation: muncul .3s var(--lentur) both; border: 2px solid transparent; }
 .slot .isi-slot { position: absolute; left: 0; bottom: 0; right: 0; }
 .slot.dipilih { border-color: var(--gelap); }
@@ -41,7 +45,7 @@
 .mini-slot span i { position: absolute; left: 0; right: 0; bottom: 0; }
 .catatan { font-size: 12.5px; color: var(--redup); line-height: 1.5; }
 .peringatan { background: var(--waspada-muda); color: var(--waspada); border-radius: 10px; padding: 10px 12px; font-size: 13px; margin: 10px 0; }
-.aksi-panel { display: flex; gap: 8px; margin-top: 14px; }
+.aksi-panel { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
 .daftar-kecil { margin: 6px 0 14px; }
 .daftar-kecil button { width: 100%; border: 0; background: transparent; display: flex; align-items: center; gap: 10px; padding: 7px 4px; border-radius: 8px; text-align: left; }
 .daftar-kecil button:hover { background: #F5F7FA; }
@@ -62,15 +66,24 @@ tbody tr.dipilih { background: var(--aksen-muda); }
 .porsi .p { flex: 1; height: 8px; background: #EEF0F3; border-radius: 4px; overflow: hidden; min-width: 60px; }
 .porsi .p i { display: block; height: 100%; border-radius: 4px; transition: width .7s var(--lentur); }
 .titik { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 7px; vertical-align: -1px; }
-.meteran input { width: 58px; height: 24px; background: transparent; border: 1px solid #4B5768; border-radius: 6px; color: #fff; text-align: center; }
 
-/* Barang masuk */
-.isian { display: grid; gap: 4px; margin-bottom: 12px; font-size: 13px; color: var(--redup); }
-.isian select { height: 36px; border: 1px solid var(--garis-kuat); border-radius: 8px; padding: 0 8px; background: var(--kartu); color: var(--teks); width: 100%; }
-.masuk { display: grid; grid-template-columns: minmax(0, 1fr) 70px 104px 28px; gap: 8px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--garis); animation: muncul .28s var(--lentur) both; }
-.masuk b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.masuk small { color: var(--redup); }
-.masuk input { width: 100%; height: 32px; border: 1px solid var(--garis-kuat); border-radius: 8px; padding: 0 8px; text-align: right; }
-.masuk button { border: 0; background: transparent; font-size: 18px; color: var(--redup); }
-.masuk.judul { padding: 4px 0; font-size: 12px; font-weight: 700; color: var(--redup); }
-.masuk.judul span + span { text-align: right; }
+/* Peringatan rak hampir penuh */
+.awas { flex: none; background: var(--waspada-muda); color: var(--waspada); padding: 8px 18px; font-weight: 600; font-size: 13px; animation: muncul .3s var(--lentur); }
+.awas.penuh { background: var(--bahaya-muda); color: var(--bahaya); }
+
+/* Area bad stock dan barang mengendap */
+.blok.grup.bad { background: #FBE4E1 !important; }
+.blok.grup.bad > .judul-grup { color: var(--bahaya); }
+.blok.cacat { background-image: repeating-linear-gradient(-45deg, rgba(180, 35, 24, .85) 0 8px, rgba(150, 28, 18, .85) 8px 16px) !important; }
+.sorot-diam .blok[data-id]:not(.diam) { opacity: .22; }
+.blok { transition: left .45s var(--lentur), top .45s var(--lentur), width .45s var(--lentur), height .45s var(--lentur), opacity .3s, filter var(--cepat); }
+
+/* Mesin waktu */
+.waktu { display: flex; align-items: center; gap: 12px; margin-top: 10px; font-size: 13px; }
+.waktu input { flex: 1; accent-color: var(--aksen); height: 22px; }
+.waktu b { width: 190px; text-align: right; }
+.waktu button { width: 34px; height: 30px; padding: 0; }
+.lampau .kanvas { border-color: var(--helm); box-shadow: 0 0 0 3px var(--waspada-muda); }
+.isi-rak { padding: 8px 0; border-top: 1px solid var(--garis); font-size: 13px; }
+.isi-rak:first-of-type { border-top: 0; }
+.isi-rak > div { display: flex; justify-content: space-between; margin-bottom: 5px; }

@@ -6,142 +6,120 @@ Kode dibagi berlapis. Tiap lapis hanya berbicara dengan lapis di bawahnya.
 
 ```
 Halaman web (Web/*.html, *.js)   yang dilihat dan diklik pengguna
-        │  TB.panggil('bayar', {...})
+        │  TB.panggil('catat', {...})
 JembatanWeb.cs                   menerima pesan dari web, memanggil C#, mengirim jawaban
         │
-Toko.cs                          semua aturan toko: bayar, barang masuk, hapus
+Gudang.cs, Akun.cs               aturan gudang, login, dan hak akses
         │
 Db.cs                            menjalankan SQL
         │
-Toko.db                          database SQLite
+Toko.db                          SQLite, dengan trigger dari Aturan.cs
 ```
 
-Form WinForms memakai `Toko.cs` dan `Db.cs` yang sama, jadi aturannya tidak ditulis dua kali.
+Form WinForms memakai `Gudang.cs` dan `Db.cs` yang sama, jadi aturannya tidak ditulis dua kali.
 
-## 2. Contoh lengkap: apa yang terjadi saat tombol Bayar ditekan
+## 2. Ide utamanya: stok tidak disimpan
 
-1. `kasir.js`, fungsi `bayar()`: mengirim id pelanggan, diskon, poin, uang bayar, dan isi keranjang (id barang dan jumlah).
-2. `JembatanWeb.cs`, `case "bayar"`: mengubah pesan itu menjadi nilai C#, lalu memanggil `Toko.Bayar`.
-3. `Toko.cs`, `Bayar()`:
-   - mengambil harga dari database, memeriksa stok, lalu mengurangi stok;
-   - menghitung total, kembalian, dan poin;
-   - menyimpan `Transaksi`, `Detail_Transaksi`, dan saldo poin pelanggan.
-4. Semua langkah nomor 3 berada dalam satu **transaksi database** (`db.Transaksi`). Kalau satu langkah gagal, semuanya dibatalkan,
-   jadi tidak mungkin stok berkurang tanpa ada notanya.
-5. Nota yang baru dikirim balik ke `kasir.js`, lalu layar "Lunas" muncul.
+Tabel `Barang` tidak punya kolom stok. Stok dihitung dari semua catatan di tabel `Mutasi`:
 
-Barang masuk mengikuti jalur yang sama: `masuk.js` → `case "simpanBarangMasuk"` → `Toko.BarangMasuk`.
+| Jenis | Stok di rak | Bad stock |
+|---|---|---|
+| Masuk | + | |
+| Keluar | − | |
+| Masuk cacat | | + |
+| Pindah ke bad stock | − | + |
+| Keluar bad stock | | − |
 
-## 3. Isi tiap file
+View `v_Mutasi` mengubah tabel ini menjadi kolom `baik` dan `cacat` (plus atau minus), lalu `v_Barang` menjumlahkannya. Untungnya:
+
+- stok dan riwayatnya tidak mungkin berbeda;
+- menghapus atau mengubah catatan tidak perlu kode tambahan untuk mengembalikan stok;
+- mesin waktu cukup menjumlahkan catatan sampai tanggal yang dipilih.
+
+## 3. Contoh lengkap: 100 sak semen datang, 5 cacat
+
+1. `catat.js`: pengguna mengisi 95 bagus dan 5 cacat. `tampilPratinjau()` langsung menunjukkan rak akan terisi berapa persen.
+2. Tombol Simpan mengirim dua baris: `Masuk` 95 dan `Masuk cacat` 5.
+3. `JembatanWeb.cs`, `case "catat"`: mengubah pesan menjadi nilai C#, lalu memanggil `Gudang.Catat`.
+4. `Gudang.cs`, `Periksa()`: rak semen dan area bad stock harus muat. Kalau lewat 100%, ditolak beserta sisa yang masih muat.
+5. Kedua baris disimpan dalam satu **transaksi database**: berhasil semua, atau batal semua.
+6. Jawabannya daftar rak yang sudah 90% atau lebih, ditampilkan sebagai peringatan. Peta digambar ulang.
+
+## 4. Isi tiap file
 
 | File | Tugas |
 |---|---|
-| `Program.cs` | Titik mulai, dan `Layar.Buat` yang membuat form dari namanya |
+| `Program.cs` | Titik mulai. `Layar.Buat` membuat form dari namanya dan memeriksa hak akses |
+| `Akun.cs` | Login, hak akses, mengacak sandi |
+| `Gudang.cs` | Aturan gudang: mencatat, batas 100%, peringatan 90%, hapus |
+| `Aturan.cs` | Validasi di database: daftar aturan yang dijadikan trigger SQLite |
 | `ConnectionManager.cs` | Membuka koneksi, membuat tabel dan view |
 | `DataContoh.cs` | Data awal |
-| `Cadangan.cs` | Mencadangkan dan memulihkan database |
-| `Aturan.cs` | Validasi di database: daftar aturan yang dijadikan trigger SQLite |
-| `Galat.cs` | Mengubah galat teknis menjadi kalimat yang dimengerti pengguna |
 | `Db.cs` | `Jalankan`, `Angka`, `Daftar`, `Satu`, `Simpan`, `Transaksi` |
-| `Toko.cs` | Aturan toko |
-| `JembatanWeb.cs` | Daftar aksi yang bisa diminta halaman web |
-| `LapisanWeb.cs` | Memasang WebView2 menutupi form |
-| `FormList.cs` | Induk untuk form daftar: cari, tabel, tambah, ubah, hapus |
-| `FormEntri.cs` | Induk untuk form isian: memuat, memeriksa, menyimpan |
-| `FormKasir`, `FormGudang`, `FormPelanggan`, `FormSupplier` | Turunan `FormList`: hanya query dan cara menghapus |
-| `FormItemEntri`, `FormPelangganEntri`, `FormSupplierEntri` | Turunan `FormEntri`: hanya susunan isian dan pemeriksaannya |
-| `GambarBarang.cs` | Menentukan kategori dan gambar barang |
-| `Ui.cs` | Warna, huruf, format rupiah |
-| `Web/app.js` | Fungsi bersama: `TB.panggil`, format rupiah, pesan, dialog |
-| `Web/kasir.js`, `Web/struk.js` | Layar Kasir dan struk |
-| `Web/gudang.js`, `Web/masuk.js` | Layar Gudang dan barang masuk |
-| `Web/daftar.js` | Pola bersama Pelanggan dan Supplier |
+| `Galat.cs` | Mengubah galat teknis menjadi kalimat yang dimengerti |
+| `Cadangan.cs` | Mencadangkan dan memulihkan database |
+| `JembatanWeb.cs`, `LapisanWeb.cs` | Pesan antara web dan C#, dan memasang WebView2 menutupi form |
+| `FormLogin`, `FormMenu` | Layar masuk dan menu utama |
+| `FormList.cs` | Induk semua Form List: cari, tabel, tambah, ubah, hapus |
+| `FormEntri.cs` | Induk semua Form Entri: memuat, memeriksa, menyimpan |
+| `FormBarang`, `FormRak`, `FormMutasi`, `FormSupplier`, `FormPengguna` | Form List tiap tabel: hanya query dan cara menghapus |
+| `Form...Entri` | Form Entri tiap tabel: hanya susunan isian dan pemeriksaannya |
+| `FormGudang` | Rangka layar peta |
+| `Web/gudang.js` | Peta, mesin waktu, denah |
+| `Web/catat.js` | Laci untuk mencatat, dipakai di Gudang dan Keluar Masuk |
+| `Web/daftar.js` | Pola bersama halaman Barang, Rak, Supplier, Pengguna |
 
-## 4. Rumus
+## 5. CRUD
 
-- Subtotal = Qty × Harga
-- Total = jumlah subtotal − diskon − poin × Rp 100, paling kecil 0
-- Kembalian = Bayar − Total
-- Poin didapat = Total ÷ Rp 10.000, dibulatkan ke bawah, hanya untuk pelanggan terdaftar
-- Slot = Stok ÷ Isi per slot, dibulatkan ke atas. Contoh: 50 sak semen, 20 sak per slot, berarti 3 slot
-- Perlu restok = stok sudah sama dengan atau di bawah stok minimum
-
-## 5. Database
-
-```mermaid
-erDiagram
-    Pelanggan |o--o{ Transaksi : "belanja"
-    Transaksi ||--|{ Detail_Transaksi : "berisi"
-    Item ||--o{ Detail_Transaksi : "terjual"
-    Supplier |o--o{ Item : "memasok"
-    Supplier ||--o{ Pembelian : "mengirim"
-    Pembelian ||--|{ Detail_Pembelian : "berisi"
-    Item ||--o{ Detail_Pembelian : "dibeli"
-```
-
-- `Transaksi` dan `Detail_Transaksi` mencatat penjualan, stok berkurang.
-- `Pembelian` dan `Detail_Pembelian` mencatat barang masuk, stok bertambah.
-- `Pengaturan` menyimpan kapasitas gudang.
-- `v_Barang` dan `v_Nota` adalah **view**, yaitu query yang disimpan dengan nama. Jumlah slot dihitung di `v_Barang`.
-
-## 6. Validasi
-
-Data diperiksa di tiga lapis. Kalau satu lapis terlewat, lapis berikutnya tetap menolak.
-
-| Lapis | Tempat | Contoh |
-|---|---|---|
-| Halaman | `kasir.js`, `masuk.js` | Bertanya dulu bila isian janggal; `1.000` dibaca seribu; tombol Bayar tidak bisa terpicu dua kali |
-| Aplikasi | `Toko.cs`, form entri | Stok cukup, uang bayar cukup, diskon tidak melebihi belanja |
-| Database | `Aturan.cs` | Stok tidak minus, kode tidak kembar, kembalian = bayar - total |
-
-**Aturan database.** Tiap baris di `Aturan.cs` berisi tabel, kolom, syarat, dan pesan. `Pasang()` mengubahnya menjadi *trigger*, yaitu
-perintah yang dijalankan SQLite sendiri sebelum data disimpan. Jadi walaupun `Toko.db` diubah lewat DB Browser, data yang keliru tetap
-ditolak. Daftar yang sama dipakai tombol **Periksa data** di menu untuk mencari data yang sudah terlanjur keliru.
-
-**Antisipasi tindakan pengguna**
-
-| Yang mungkin dilakukan | Yang terjadi |
+| | Di mana |
 |---|---|
-| Uang bayar kelebihan nol (kembalian Rp 100.000 atau lebih) | Ditanya "Sudah benar?" |
-| Diskon lebih dari setengah belanja | Ditanya dulu |
-| Harga beli di atas harga jual, atau jauh berbeda dari sebelumnya | Ditanya dulu |
-| Barang masuk melebihi kapasitas gudang | Ditanya dulu |
-| Menekan Bayar atau Simpan berkali-kali | Hanya tersimpan sekali |
-| Menutup layar saat keranjang atau form masih terisi | Ditanya dulu |
-| Membuka aplikasi dua kali | Yang kedua ditolak |
-| `Toko.db` rusak | File disimpan dengan nama lain, aplikasi tetap bisa dibuka |
+| Create, Update | `Db.Simpan`, dipanggil `FormEntri.Simpan` dan `Gudang.Catat` |
+| Read | `Query` di tiap Form List, dan `JembatanWeb.cs` untuk halaman web |
+| Delete | `Gudang.Hapus...`, hanya pemilik, ditolak bila datanya masih dipakai |
 
-## 7. Pertanyaan yang mungkin muncul
+## 6. Rumus
+
+- Slot = Stok ÷ Isi per slot, dibulatkan ke atas. Contoh: 50 sak, 20 sak per slot, berarti 3 slot
+- Rak terisi = jumlah slot ÷ kapasitas
+- Habis dalam = Stok ÷ (keluar 30 hari terakhir ÷ 30)
+- Saran beli = terbesar antara keluar 30 hari dan 2 × stok minimum, dikurangi stok. Muncul bila stok di batas minimum atau habis dalam 14 hari
+- Persen cacat supplier = jumlah cacat dari supplier ÷ semua barang yang dikirimnya
+
+## 7. Validasi
+
+| Lapis | Contoh |
+|---|---|
+| Halaman (`catat.js`) | Tombol Simpan terkunci bila lewat 100%; `1.000` dibaca seribu; klik dua kali hanya tersimpan sekali |
+| Aplikasi (`Gudang.cs`, form entri) | Stok cukup, rak muat, sandi minimal 8 huruf |
+| Database (`Aturan.cs`) | Aturan yang sama sebagai trigger, jadi berlaku walau diubah lewat DB Browser |
+
+`Aturan.cs` punya dua daftar. `Daftar` memeriksa satu baris **sebelum** disimpan (nama tidak kosong, jumlah lebih dari 0).
+`Keadaan` memeriksa seluruh gudang **sesudah** berubah (tidak ada rak lewat 100%, stok tidak minus di tanggal mana pun, selalu ada
+pemilik aktif). Kalau dilanggar, perubahannya dibatalkan. Tombol **Periksa data** memakai dua daftar yang sama.
+
+## 8. Pertanyaan yang mungkin muncul
+
+**Bagaimana sandi disimpan?**
+Tidak disimpan apa adanya. `Akun.Acak` mencampurnya dengan angka acak (garam) lalu mengacaknya 100.000 kali dengan PBKDF2. Hasilnya tidak
+bisa dibalik. Saat login, sandi yang diketik diacak dengan cara yang sama lalu dibandingkan.
+
+**Apakah petugas bisa menghapus lewat jalan lain?**
+Tidak. Tombolnya memang disembunyikan di halaman, tetapi yang menentukan adalah `Akun.HanyaPemilik()` di C#. Kecuali orang itu membuka
+file `Toko.db` langsung, karena SQLite tidak punya sistem pengguna.
+
+**Bagaimana peta digambar?**
+Fungsi `bagi()` di `gudang.js`. Daftar dibelah dua dengan luas yang hampir sama, bidangnya dibelah dengan perbandingan yang sama, lalu tiap
+belahan dibagi lagi dengan fungsi yang sama (rekursif) sampai tersisa satu kotak.
+
+**Bagaimana mesin waktu bekerja?**
+Semua catatan dikirim sekali ke halaman. Saat slider digeser, `keadaan()` menjumlahkan catatan sampai tanggal itu, lalu peta digambar ulang.
+Kotak yang sudah ada dipakai lagi, sehingga terlihat membesar dan mengecil.
 
 **Kenapa ada kelas induk `FormList` dan `FormEntri`?**
-Semua daftar punya cari, tabel, tambah, ubah, hapus. Daripada ditulis empat kali, ditulis sekali di kelas induk. Kelas turunan
-hanya mengisi bagian yang berbeda (pewarisan).
+Lima tabel punya pola yang sama. Ditulis sekali di kelas induk, turunannya hanya mengisi bagian yang berbeda (pewarisan).
 
-**Bagaimana mencegah SQL injection?**
-Nilai dari pengguna tidak pernah disambung ke teks SQL. Nilainya dikirim sebagai parameter `@p0`, `@p1`, dan seterusnya di `Db.cs`.
+**Bagaimana mencegah SQL injection dan XSS?**
+Nilai dari pengguna dikirim sebagai parameter `@p0`, `@p1`, tidak disambung ke teks SQL. Di halaman, semua teks dilewatkan `TB.esc()`.
 
-**Bagaimana kalau nama barang diisi kode HTML atau JavaScript (XSS)?**
-Semua teks dilewatkan `TB.esc()` di `app.js` sebelum ditampilkan, jadi muncul sebagai tulisan biasa dan tidak dijalankan.
-
-**Kenapa memakai trigger, bukan CHECK di CREATE TABLE?**
-SQLite tidak bisa menambah CHECK ke tabel yang sudah ada tanpa membuat ulang tabelnya. Trigger bisa dipasang ke database lama tanpa
-menyentuh isinya, dan pesannya bisa ditulis sendiri.
-
-**Kenapa harga tidak dikirim dari halaman kasir?**
-Supaya harga yang dipakai selalu yang ada di database. Halaman web hanya mengirim barang mana dan berapa.
-
-**Bagaimana peta gudang digambar?**
-Fungsi `bagi()` di `gudang.js`. Daftar barang dibelah dua dengan jumlah slot yang hampir sama, bidangnya dibelah dengan perbandingan
-yang sama, lalu tiap belahan dibagi lagi dengan fungsi yang sama (rekursif) sampai tersisa satu barang. Hasilnya, luas kotak sebanding slot.
-
-**Bagaimana cara kerja cadangan data?**
-`Cadangan.cs` memakai `BackupDatabase`, fitur bawaan SQLite yang aman walau database sedang dibuka. Saat memulihkan, urutannya:
-periksa dulu filenya (`PRAGMA integrity_check` dan nama tabelnya), simpan data sekarang sebagai pengaman, baru ditimpa. Kalau
-filenya rusak, data tidak diubah.
-
-**Kenapa struk bisa jadi PDF?**
-Struk adalah halaman web yang dicetak dengan `window.print()`. Jendela cetaknya menyediakan pilihan simpan sebagai PDF.
-
-**Apa yang terjadi kalau nota atau pembelian dihapus?**
-`HapusNota` mengembalikan stok dan poin. `HapusBarangMasuk` mengurangi stok lagi, dan ditolak bila barangnya sudah terjual. Harga beli
-tidak kembali ke harga lama.
+**Kenapa memakai trigger, bukan CHECK?**
+CHECK hanya bisa melihat satu baris, sedangkan batas 100% perlu menjumlahkan banyak baris.

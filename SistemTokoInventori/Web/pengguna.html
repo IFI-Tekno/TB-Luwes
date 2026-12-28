@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Pengguna</title>
+<link rel="stylesheet" href="app.css">
+<style>.baris-orang { grid-template-columns: 40px minmax(0, 1fr) 100px 110px; }</style>
+</head>
+<body>
+<header class="atas"><img class="maskot" src="ilustrasi/pengguna.png" alt=""><div><h1>Pengguna</h1><div class="sub">Akun yang boleh masuk ke aplikasi</div></div>
+  <div class="isi-kanan"><button class="tombol-gelap" id="btnTutup">Tutup <kbd>Esc</kbd></button></div></header>
+<main class="dua">
+  <section class="kiri">
+    <div class="alat">
+      <label class="kotak-cari"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="cari" type="search" maxlength="100" placeholder="Cari ID atau nama   ( / )" autocomplete="off"></label>
+      <span id="urut" style="display:flex;gap:6px"><button class="chip" data-u="nama" aria-pressed="true">Nama</button><button class="chip" data-u="catatan" aria-pressed="false">Paling banyak mencatat</button></span>
+      <button class="tombol utama " id="btnTambah">+ Pengguna</button>
+    </div>
+    <div class="gulung" id="daftar"></div>
+  </section>
+  <aside class="kanan" id="rinci"></aside>
+</main>
+<script src="app.js"></script>
+<script>
+const halaman = {
+  entri: 'entriPengguna',
+  hapus: 'hapusPengguna',
+  muat: () => TB.panggil('pengguna'),
+  teksCari: p => `${p.username} ${p.nama}`,
+  ikon: (p, kelas) => TB.inisial(p.nama, kelas),
+  ket: p => 'ID ' + p.username,
+  baris: p => `<span class="lencana ${p.peran === 'Pemilik' ? 'sukses' : 'netral'}" style="justify-self:start">${p.peran}</span><span>${p.status === 'Aktif' ? `${TB.angka(p.catatan)} catatan` : '<span class="lencana bahaya">Nonaktif</span>'}</span>`,
+  rinci: p => `<div class="sub-judul">Hak akses</div><div class="kontak">${p.peran === 'Pemilik' ? 'Boleh melakukan semuanya, termasuk menghapus data, mengatur rak dan pengguna, serta mencadangkan data.' : 'Boleh mencatat keluar masuk, serta menambah dan mengubah barang dan supplier. Tidak boleh menghapus, mengatur rak, atau mengatur pengguna.'}</div>`,
+};
+</script>
+<script src="daftar.js"></script>
+</body>
+</html>

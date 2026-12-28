@@ -1,43 +1,39 @@
-# TB. Luwes: Sistem Toko Inventori (UTS Pemrograman Lanjut)
+# TB. Luwes: Sistem Inventori Gudang (UTS Pemrograman Lanjut)
 
-Aplikasi toko bangunan dengan C# Windows Forms (.NET Framework 4.7.2) dan SQLite. Setiap layar utama adalah form
-WinForms yang ditimpa halaman web lewat WebView2. Semua DLL sudah ada di `libs/`, jadi tidak perlu NuGet.
+Aplikasi gudang toko bangunan dengan C# Windows Forms (.NET Framework 4.7.2) dan SQLite. Setiap layar adalah form WinForms
+yang ditimpa halaman web lewat WebView2. Semua DLL sudah ada di `libs/`, jadi tidak perlu NuGet.
 
-Penjelasan isi kode ada di [PENJELASAN.md](PENJELASAN.md).
+- [PENJELASAN.md](PENJELASAN.md): cara kerja kodenya
+- [RENCANA.md](RENCANA.md): tabel, CRUD, flow, dan rumus
 
 ## Cara membuka
-1. Buka `SistemTokoInventori.sln` di Visual Studio.
-2. Tekan F5. `Toko.db` beserta data contoh dibuat otomatis di `bin\Debug`.
+1. Buka `SistemTokoInventori.sln` di Visual Studio, lalu tekan F5.
+2. `Toko.db` beserta data contoh dibuat otomatis di `bin\Debug`. Masuk dengan salah satu akun contoh:
+
+| ID | Sandi | Peran |
+|---|---|---|
+| pemilik | pemilik123 | Pemilik |
+| gudang1 | gudang123 | Petugas |
+| gudang2 | gudang123 | Petugas |
 
 Build dan Rebuild tidak menghapus data. Untuk kembali ke data contoh, tutup aplikasi lalu hapus `bin\Debug\Toko.db`.
-`Toko.db` di folder proyek hanya contoh isi untuk dilihat di DB Browser.
+`Toko.db` dari versi Kasir tidak dihapus, tetapi diganti namanya menjadi `Toko-versi-kasir-....db`.
 
 ## Menu
 | Menu | Isi |
 |---|---|
-| Kasir | Kartu barang bergambar, keranjang, diskon, poin, bayar, cetak struk 80 mm atau PDF, riwayat nota |
-| Gudang | Peta isi gudang per slot rak, denah rak, data barang, barang masuk dari supplier |
-| Pelanggan | Data pelanggan, saldo poin, riwayat belanja |
-| Supplier | Data supplier, barang yang dipasok, riwayat barang masuk |
+| Gudang | Peta isi gudang per rak, area bad stock, mesin waktu, barang mengendap, data barang, data rak |
+| Keluar Masuk | Mencatat barang masuk, keluar, dan bad stock, beserta riwayatnya |
+| Supplier | Data supplier, daftar belanja, persen barang cacat |
+| Pengguna | Akun dan hak akses (hanya pemilik) |
 
-## Cadangan data
-Tombol **Cadangkan data** di menu utama menyimpan seluruh database ke satu file `.db`. **Pulihkan data** menggantinya kembali
-dengan isi file itu; data sebelum dipulihkan otomatis disimpan di `bin\Debug\cadangan`. Foto barang tidak ikut dicadangkan.
-
-## Periksa data
-Tombol **Periksa data** di menu utama memeriksa seluruh isi database: file rusak, data yang menyalahi aturan, dan total nota yang
-tidak cocok. Aturannya juga dipasang di `Toko.db` sebagai trigger, jadi berlaku walau diubah lewat DB Browser.
+Isi tiap rak paling banyak 100%. Peringatan muncul mulai 90%.
 
 ## Pintasan
-| Tempat | Tombol |
-|---|---|
-| Menu | `1` sampai `4` membuka menu |
-| Semua layar | `/` cari, `Esc` menutup |
-| Kasir | `Enter` di kotak cari menambah barang teratas, `F9` bayar, `F2` riwayat, `P` cetak struk setelah lunas |
-| Form entri | `Enter` simpan, `Esc` batal |
+`1` sampai `4` membuka menu, `/` mencari, `Esc` menutup. Di form entri: `Enter` simpan, `Esc` batal.
 
 ## Kalau WebView2 tidak ada
-WebView2 Runtime biasanya sudah terpasang di Windows 10 dan 11. Tanpa itu layar tampil sebagai Form List WinForms:
-data barang, pelanggan, dan supplier tetap bisa dikelola, tetapi transaksi kasir dan barang masuk memerlukan WebView2.
+WebView2 Runtime biasanya sudah terpasang di Windows 10 dan 11. Tanpa itu semua layar tampil sebagai Form List WinForms, dan
+semua data tetap bisa dikelola. Yang hilang hanya peta, mesin waktu, dan daftar belanja.
 
-Versi sebelumnya (5 menu, seluruhnya Form List dan Form Entri) ada di commit `c1fbb91`.
+Versi lama ada di commit `587d753` (Kasir dan Gudang) dan `c1fbb91` (5 menu).

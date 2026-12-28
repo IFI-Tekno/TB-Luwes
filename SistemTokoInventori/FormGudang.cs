@@ -1,20 +1,23 @@
 namespace SistemTokoInventori
 {
-    // Rangka: daftar barang. Peta slot rak dan barang masuk ada di gudang.html.
+    // Rangka: isi tiap rak. Peta WizTree dan mesin waktu ada di gudang.html.
     public class FormGudang : FormList
     {
-        public FormGudang() : base("Gudang", "Data barang dan isi gudang") { }
+        public FormGudang() : base("Gudang", "Isi tiap rak", "gudang", "gudang.html") { }
 
-        protected override string Entri { get { return "entriBarang"; } }
+        protected override void TombolLain(int x)
+        {
+            Ui.Tombol(this, "Data barang", x, 76, (s, e) => BukaLayar("Barang"), true);
+            Ui.Tombol(this, "Data rak", x + 108, 76, (s, e) => BukaLayar("Rak"));
+        }
+
         protected override string Query
         {
             get
             {
-                return @"SELECT id AS ID, kode AS Kode, nama AS Nama, harga AS [Harga Jual], stok AS Stok, minStok AS Minimum, satuan AS Satuan,
-                                slot AS Slot, supplier AS Supplier
-                         FROM v_Barang WHERE nama LIKE @p0 OR kode LIKE @p0 OR barcode LIKE @p0 ORDER BY nama";
+                return @"SELECT id AS ID, kode AS Kode, nama AS Nama, jenis AS Jenis, terisi AS [Slot terisi], kapasitas AS Kapasitas,
+                                terisi * 100 / kapasitas AS Persen FROM v_Rak WHERE kode LIKE @p0 OR nama LIKE @p0 ORDER BY id";
             }
         }
-        protected override void HapusData(Db db, long id) { Toko.HapusBarang(db, id); }
     }
 }

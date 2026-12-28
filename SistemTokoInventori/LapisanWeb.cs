@@ -99,9 +99,14 @@ namespace SistemTokoInventori
         private object BukaLayar(string nama, int id)
         {
             if (nama == "tutup") { form.BeginInvoke((Action)form.Close); return null; }
+            if (nama == "gantiAkun") { ((FormMenu)form).GantiAkun(); return ""; }
             if (nama == "periksa") { MessageBox.Show(form, Aturan.Laporan(), "Periksa data"); return ""; }
             if (nama == "cadangkan") return Cadangan.PilihLaluSimpan(form);
-            if (nama == "pulihkan") return Cadangan.PilihLaluPulihkan(form);
+            if (nama == "pulihkan") {
+                string hasil = Cadangan.PilihLaluPulihkan(form);
+                if (Akun.Id == 0) ((FormMenu)form).GantiAkun();   // daftar penggunanya berganti, jadi harus masuk lagi
+                return hasil;
+            }
             using (var f = Layar.Buat(nama, id))
             {
                 bool disimpan = f.ShowDialog(form) == DialogResult.OK;

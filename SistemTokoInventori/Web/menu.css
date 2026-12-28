@@ -24,3 +24,7 @@ body { display: flex; flex-direction: column; }
 .meter span { display: block; font-size: 12.5px; color: #414A56; margin-bottom: 5px; }
 footer { flex: none; display: flex; align-items: center; gap: 8px; padding: 12px 24px 14px; color: var(--redup); font-size: 12.5px; }
 footer span { flex: 1; }
+.awas { position: absolute; left: 20px; right: 20px; top: 74px; font-size: 12.5px; }
+.siapa { position: absolute; left: 330px; top: 34px; color: #C8D0DA; font-size: 13px; }
+.siapa b { color: #fff; display: block; font-size: 15px; }
+.siapa button { margin-top: 6px; }

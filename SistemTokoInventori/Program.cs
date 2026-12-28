@@ -19,7 +19,10 @@ namespace SistemTokoInventori
             using (new Mutex(true, "TB-Luwes", out pertama))
             {
                 if (!pertama) { MessageBox.Show("TB. Luwes sudah terbuka. Lihat di taskbar.", "TB. Luwes"); return; }
-                if (SiapkanData()) Application.Run(new FormMenu());
+                if (!SiapkanData()) return;
+                using (var login = new FormLogin())
+                    if (login.ShowDialog() != DialogResult.OK) return;
+                Application.Run(new FormMenu());
             }
         }
 
@@ -43,15 +46,22 @@ namespace SistemTokoInventori
     {
         public static Form Buat(string nama, int id = 0)
         {
+            // Layar yang hanya untuk pemilik. Petugas boleh mencatat mutasi baru (id 0), tetapi tidak mengubah yang lama.
+            if (nama == "Pengguna" || nama == "entriPengguna" || nama == "entriRak" || (nama == "entriMutasi" && id != 0)) Akun.HanyaPemilik();
+
             switch (nama)
             {
-                case "Kasir": return new FormKasir();
                 case "Gudang": return new FormGudang();
-                case "Pelanggan": return new FormPelanggan();
+                case "Barang": return new FormBarang();
+                case "Rak": return new FormRak();
+                case "Mutasi": return new FormMutasi();
                 case "Supplier": return new FormSupplier();
-                case "entriBarang": return new FormItemEntri(id);
-                case "entriPelanggan": return new FormPelangganEntri(id);
+                case "Pengguna": return new FormPengguna();
+                case "entriBarang": return new FormBarangEntri(id);
+                case "entriRak": return new FormRakEntri(id);
+                case "entriMutasi": return new FormMutasiEntri(id);
                 case "entriSupplier": return new FormSupplierEntri(id);
+                case "entriPengguna": return new FormPenggunaEntri(id);
                 default: throw new ArgumentException("Layar tidak dikenal: " + nama);
             }
         }

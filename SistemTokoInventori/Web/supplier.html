@@ -4,17 +4,17 @@
 <meta charset="utf-8">
 <title>Supplier</title>
 <link rel="stylesheet" href="app.css">
-<style>.baris-orang { grid-template-columns: 40px minmax(0, 1fr) 230px 110px; }</style>
+<style>.baris-orang { grid-template-columns: 40px minmax(0, 1fr) 200px 120px 90px; }</style>
 </head>
 <body>
-<header class="atas"><img class="maskot" src="ilustrasi/supplier.png" alt=""><div><h1>Supplier</h1><div class="sub">Pemasok dan barang yang dipasok</div></div>
+<header class="atas"><img class="maskot" src="ilustrasi/supplier.png" alt=""><div><h1>Supplier</h1><div class="sub">Pemasok, daftar belanja, dan mutu kirimannya</div></div>
   <div class="isi-kanan"><button class="tombol-gelap" id="btnTutup">Tutup <kbd>Esc</kbd></button></div></header>
 <main class="dua">
   <section class="kiri">
     <div class="alat">
       <label class="kotak-cari"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="cari" type="search" maxlength="100" placeholder="Cari supplier atau nama barangnya   ( / )" autocomplete="off"></label>
-      <span id="urut" style="display:flex;gap:6px"><button class="chip" data-u="nama" aria-pressed="true">Nama</button><button class="chip" data-u="jumlah" aria-pressed="false">Jumlah barang</button><button class="chip" data-u="restok" aria-pressed="false">Perlu restok</button></span>
-      <button class="tombol utama" id="btnTambah">+ Supplier</button>
+      <span id="urut" style="display:flex;gap:6px"><button class="chip" data-u="nama" aria-pressed="true">Nama</button><button class="chip" data-u="belanja" aria-pressed="false">Perlu dibeli</button><button class="chip" data-u="persenCacat" aria-pressed="false">Paling banyak cacat</button></span>
+      <button class="tombol utama " id="btnTambah">+ Supplier</button>
     </div>
     <div class="gulung" id="daftar"></div>
   </section>
@@ -26,19 +26,30 @@ const halaman = {
   entri: 'entriSupplier',
   hapus: 'hapusSupplier',
   async muat() {
-    const d = await TB.panggil('supplier');
-    return d.daftar.map(s => { const milik = d.barang.filter(b => b.idSupplier === s.id); return { ...s, milik, jumlah: milik.length, restok: milik.filter(b => b.restok).length }; });
+    const { barang, rak } = await TB.panggil('gudang'), daftar = await TB.panggil('supplier');
+    // muat = berapa banyak lagi yang bisa disimpan di raknya sampai 100%
+    barang.forEach(b => { const r = rak.find(x => x.id === b.idRak); b.muat = Math.max(0, (r.kapasitas - r.terisi + b.slot) * b.isiPerSlot - b.stok); });
+    return daftar.map(s => { const milik = barang.filter(b => b.idSupplier === s.id), beli = milik.filter(b => b.saranBeli > 0); return { ...s, milik, beli, belanja: beli.length }; });
   },
   teksCari: s => `${s.nama} ${s.telepon} ${s.alamat} ${s.milik.map(b => b.nama).join(' ')}`,
-  baris: s => `<span class="tumpuk">${s.milik.slice(0, 4).map(b => `<img src="${TB.esc(b.gambar)}" alt="">`).join('')}</span><span><b>${s.jumlah} barang</b>${s.restok ? `<span class="lencana waspada">${s.restok} perlu restok</span>` : ''}</span>`,
+  ikon: (s, kelas) => TB.inisial(s.nama, kelas),
+  ket: s => [s.alamat, s.telepon].filter(Boolean).join(' · ') || 'Kontak belum diisi',
+  baris: s => `<span class="tumpuk">${s.milik.slice(0, 4).map(b => `<img src="${TB.esc(b.gambar)}" alt="">`).join('')}</span><span>${s.belanja ? `<span class="lencana waspada">${s.belanja} perlu dibeli</span>` : `${s.milik.length} barang`}</span><span><b>${TB.angka(s.persenCacat)}%</b><small>cacat</small></span>`,
   async rinci(s) {
-    const masuk = await TB.panggil('barangMasuk', { idSupplier: s.id });
-    return `<div class="sub-judul">Barang yang dipasok</div>` +
-      (s.milik.sort((a, b) => b.restok - a.restok).map(b => `<div class="baris-kecil"><img src="${TB.esc(b.gambar)}" alt=""><div class="isi"><b>${TB.esc(b.nama)}</b><small>Stok ${TB.angka(b.stok)} ${TB.esc(b.satuan)}</small></div>${TB.lencanaStok(b)}</div>`).join('') || '<div class="kontak">Belum ada barang.</div>') +
-      `<div class="sub-judul">Riwayat barang masuk</div>` +
-      (masuk.map(m => TB.lipatan(`<small>${TB.tanggal(m.tanggal)}</small>`, TB.rp(m.total), TB.barisBarang(m.baris))).join('') || '<div class="kontak">Belum ada pembelian.</div>');
+    const masuk = (await TB.panggil('mutasi', { idSupplier: s.id })).filter(m => m.jenis === 'Masuk' || m.alasan === 'Cacat dari supplier' || m.alasan === 'Retur ke supplier');
+    pesanan = `Halo ${s.nama}, kami dari TB. Luwes mau pesan:\n` + s.beli.map(b => `- ${b.nama}: ${TB.angka(b.saranBeli)} ${b.satuan}`).join('\n');
+    return `<div class="sub-judul">Daftar belanja</div>` + (s.beli.map(b => `<div class="baris-kecil"><img src="${TB.esc(b.gambar)}" alt=""><div class="isi"><b>${TB.esc(b.nama)}</b><small>${TB.ramalan(b)}${b.saranBeli > b.muat ? `. Rak ${TB.esc(b.rak)} hanya muat ${TB.angka(b.muat)} lagi` : ''}</small></div><span style="text-align:right"><b>${TB.angka(b.saranBeli)} ${TB.esc(b.satuan)}</b><br><small>${TB.rp(b.saranBeli * b.hargaBeli)}</small></span></div>`).join('')
+        + (s.beli.length ? `<div class="kontak" style="margin:8px 0">Perkiraan ${TB.rp(s.beli.reduce((n, b) => n + b.saranBeli * b.hargaBeli, 0))}</div><button class="tombol" onclick="salin()">Salin pesanan</button>` : '<div class="kontak">Belum ada yang perlu dibeli.</div>')) +
+      `<div class="sub-judul">Barang yang dipasok</div>` + (s.milik.map(b => `<div class="baris-kecil"><img src="${TB.esc(b.gambar)}" alt=""><div class="isi"><b>${TB.esc(b.nama)}</b><small>Stok ${TB.angka(b.stok)} ${TB.esc(b.satuan)}</small></div>${TB.lencanaStok(b)}</div>`).join('') || '<div class="kontak">Belum ada barang.</div>') +
+      `<div class="sub-judul">Kiriman terakhir</div>` + (masuk.slice(0, 15).map(TB.barisMutasi).join('') || '<div class="kontak">Belum ada kiriman.</div>');
   },
 };
+
+let pesanan = '';
+async function salin() {
+  await navigator.clipboard.writeText(pesanan);
+  TB.kabar('Pesanan disalin. Tinggal ditempel di WhatsApp.');
+}
 </script>
 <script src="daftar.js"></script>
 </body>

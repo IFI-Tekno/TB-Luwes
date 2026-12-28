@@ -13,30 +13,31 @@ namespace SistemTokoInventori
         private readonly DataGridView dgv = new DataGridView();
 
         protected abstract string Query { get; }
-        protected abstract void HapusData(Db db, long id);
-        protected virtual string Entri { get { return null; } }   // nama form entri di Layar.Buat; null = tanpa Tambah/Ubah
+        protected virtual void HapusData(Db db, long id) { }
+        protected virtual string Entri { get { return null; } }   // nama form entri di Layar.Buat; null = tanpa Tambah/Ubah/Hapus
+        protected virtual void TombolLain(int x) { }
 
-        protected FormList(string judul, string ket)
+        protected FormList(string judul, string ket, string gambar, string halaman)
         {
             Text = "TB. Luwes: " + judul;
             ClientSize = new Size(1200, 760);
             MinimumSize = new Size(960, 640);
-            Ui.Header(this, judul, ket, judul.ToLower());
+            Ui.Header(this, judul, ket, gambar);
 
             Controls.Add(new Label { Text = "Cari", Location = new Point(16, 84), AutoSize = true });
             txtCari.SetBounds(56, 80, 260, 24);
             txtCari.TextChanged += (s, e) => Muat();
             Controls.Add(txtCari);
 
-            int x = 332;
+            const int x = 332;
             if (Entri != null)
             {
                 Ui.Tombol(this, "Tambah", x, 76, (s, e) => BukaEntri(0), true);
                 Ui.Tombol(this, "Ubah", x + 108, 76, (s, e) => BukaEntri(IdTerpilih));
                 dgv.CellDoubleClick += (s, e) => BukaEntri(IdTerpilih);
-                x += 216;
+                Ui.Tombol(this, "Hapus", x + 216, 76, (s, e) => Hapus());
             }
-            Ui.Tombol(this, "Hapus", x, 76, (s, e) => Hapus());
+            else TombolLain(x);
 
             dgv.SetBounds(16, 120, ClientSize.Width - 32, ClientSize.Height - 136);
             dgv.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
@@ -46,7 +47,7 @@ namespace SistemTokoInventori
             KeyPreview = true;
             KeyDown += (s, e) => { if (e.KeyCode == Keys.Escape) Close(); };
             Load += (s, e) => Muat();
-            TampilanWeb.Pasang(this, judul.ToLower() + ".html");
+            TampilanWeb.Pasang(this, halaman);
         }
 
         private int IdTerpilih { get { return dgv.CurrentRow == null ? 0 : Convert.ToInt32(dgv.CurrentRow.Cells["ID"].Value); } }
@@ -58,10 +59,16 @@ namespace SistemTokoInventori
                 if (k.ValueType == typeof(double)) k.DefaultCellStyle.Format = "#,##0.##";
         }
 
-        private void BukaEntri(int id)
+        private void BukaEntri(int id) { BukaLayar(Entri, id); }
+
+        protected void BukaLayar(string nama, int id = 0)
         {
-            using (var f = Layar.Buat(Entri, id))
-                if (f.ShowDialog(this) == DialogResult.OK) Muat();
+            try
+            {
+                using (var f = Layar.Buat(nama, id)) f.ShowDialog(this);
+                Muat();
+            }
+            catch (Exception ex) { MessageBox.Show(Galat.Pesan(ex), "Tidak bisa dibuka"); }   // misalnya petugas membuka layar pemilik
         }
 
         private void Hapus()

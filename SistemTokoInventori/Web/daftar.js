@@ -1,5 +1,5 @@
-// Pola halaman "daftar + rincian" yang dipakai pelanggan.html dan supplier.html.
-// Tiap halaman hanya mengisi objek `halaman`: cara memuat, isi baris, isi rincian, dan pilihan urutan.
+// Pola halaman "daftar + rincian" yang dipakai barang.html, rak.html, supplier.html, dan pengguna.html.
+// Tiap halaman hanya mengisi objek `halaman`: cara memuat, gambar, keterangan, isi baris, dan isi rincian.
 let daftar = [], dipilih = 0, urut = 'nama';
 
 async function muat() {
@@ -14,8 +14,8 @@ function terlihat() {
 }
 
 function tampil() {
-  $('daftar').innerHTML = terlihat().map(p => `<button class="baris-orang ${p.id === dipilih ? 'dipilih' : ''}" data-id="${p.id}">${TB.inisial(p.nama)}
-    <span style="min-width:0"><b>${TB.esc(p.nama)}</b><small>${TB.esc([p.alamat, p.telepon].filter(Boolean).join(' · '))}</small></span>${halaman.baris(p)}</button>`).join('')
+  $('daftar').innerHTML = terlihat().map(p => `<button class="baris-orang ${p.id === dipilih ? 'dipilih' : ''}" data-id="${p.id}">${halaman.ikon(p)}
+    <span style="min-width:0"><b>${TB.esc(p.nama)}</b><small>${TB.esc(halaman.ket(p))}</small></span>${halaman.baris(p)}</button>`).join('')
     || TB.kosong('Tidak ada data yang cocok.');
   tampilRinci();
 }
@@ -23,8 +23,8 @@ function tampil() {
 async function tampilRinci() {
   const p = daftar.find(x => x.id === dipilih);
   if (!p) { $('rinci').innerHTML = TB.kosong('Pilih salah satu di kiri untuk melihat rinciannya.'); return; }
-  $('rinci').innerHTML = `<div class="kepala-rinci">${TB.inisial(p.nama, 'besar')}<div><h2>${TB.esc(p.nama)}</h2><div class="kontak">${TB.esc(p.telepon || 'Telepon belum diisi')}<br>${TB.esc(p.alamat || 'Alamat belum diisi')}</div></div></div>
-    <div class="aksi-rinci" style="margin-top:14px"><button class="tombol utama" id="btnUbah">Ubah</button><button class="tombol bahaya" id="btnHapus">Hapus</button></div><div id="isiRinci"></div>`;
+  $('rinci').innerHTML = `<div class="kepala-rinci">${halaman.ikon(p, 'besar')}<div><h2>${TB.esc(p.nama)}</h2><div class="kontak">${TB.esc(halaman.ket(p))}</div></div></div>
+    <div class="aksi-rinci" style="margin-top:14px"><button class="tombol utama ${halaman.ubahPemilik ? 'khusus-pemilik' : ''}" id="btnUbah">Ubah</button><button class="tombol bahaya khusus-pemilik" id="btnHapus">Hapus</button></div><div id="isiRinci"></div>`;
   $('btnUbah').onclick = () => entri(p.id);
   $('btnHapus').onclick = hapus;
   $('isiRinci').innerHTML = await halaman.rinci(p);

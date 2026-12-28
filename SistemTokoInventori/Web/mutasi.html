@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Keluar Masuk</title>
+<link rel="stylesheet" href="app.css">
+<style>
+.isi-halaman { height: calc(100vh - 64px); display: flex; flex-direction: column; padding: 14px 18px 0; }
+.alat { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; }
+.alat .kotak-cari { flex: 1; }
+.wadah { flex: 1; overflow-y: auto; background: var(--kartu); border: 1px solid var(--garis); border-radius: 12px 12px 0 0; }
+table { width: 100%; border-collapse: collapse; }
+th { text-align: left; font-size: 12.5px; color: var(--redup); padding: 10px 12px; position: sticky; top: 0; background: var(--kartu); box-shadow: 0 1px 0 var(--garis); }
+td { padding: 9px 12px; border-top: 1px solid var(--garis); }
+td small { display: block; color: var(--redup); }
+td:last-child { text-align: right; white-space: nowrap; }
+</style>
+</head>
+<body>
+<header class="atas"><img class="maskot" src="ilustrasi/mutasi.png" alt=""><div><h1>Keluar Masuk</h1><div class="sub">Stok dihitung dari catatan ini</div></div>
+  <div class="isi-kanan"><button class="tombol-gelap" data-buka="Masuk">+ Masuk</button><button class="tombol-gelap" data-buka="Keluar">+ Keluar</button><button class="tombol-gelap" data-buka="Bad">+ Bad stock</button><button class="tombol-gelap" id="btnTutup">Tutup <kbd>Esc</kbd></button></div></header>
+<main class="isi-halaman">
+  <div class="alat">
+    <label class="kotak-cari"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="cari" type="search" maxlength="100" placeholder="Cari barang, alasan, pencatat, atau tanggal (2026-12)   ( / )" autocomplete="off"></label>
+    <span id="jenis" style="display:flex;gap:6px"><button class="chip" data-j="" aria-pressed="true">Semua</button><button class="chip" data-j="Masuk" aria-pressed="false">Masuk</button><button class="chip" data-j="Keluar" aria-pressed="false">Keluar</button><button class="chip" data-j="Bad stock" aria-pressed="false">Bad stock</button></span>
+    <button class="tombol" id="btnForm">Form entri</button>
+  </div>
+  <div class="wadah"><table><thead><tr><th>Waktu</th><th>Barang</th><th>Jenis</th><th>Jumlah</th><th>Alasan</th><th>Pencatat</th><th></th></tr></thead><tbody id="daftar"></tbody></table></div>
+</main>
+<script src="app.js"></script>
+<script src="catat.js"></script>
+<script>
+// Layar Keluar Masuk: riwayat semua catatan. Mencatat yang baru lewat laci di catat.js atau Form Entri WinForms.
+let barang = [], rak = [], jenis = '';
+
+async function muat() {
+  ({ barang, rak } = await TB.panggil('gudang'));
+  cari();
+}
+
+async function cari() {
+  const daftar = await TB.panggil('mutasi', { jenis, cari: $('cari').value });
+  if (daftar) $('daftar').innerHTML = daftar.map(m => `<tr><td>${TB.tanggal(m.tanggal)}</td><td><b>${TB.esc(m.barang)}</b></td><td>${TB.lencanaJenis(m.jenis)}</td><td class="angka">${TB.angka(m.jumlah)} ${TB.esc(m.satuan)}</td>
+    <td>${TB.esc(m.alasan)}<small>${TB.esc(m.catatan)}</small></td><td>${TB.esc(m.pengguna)}</td>
+    <td><button class="tombol kecil khusus-pemilik" data-ubah="${m.id}">Ubah</button> <button class="tombol kecil bahaya khusus-pemilik" data-hapus="${m.id}">Hapus</button></td></tr>`).join('')
+    || `<tr><td colspan="7">${TB.kosong('Tidak ada catatan yang cocok.')}</td></tr>`;
+}
+
+async function form(id) { if ((await TB.buka('entriMutasi', id)).disimpan) muat(); }
+
+document.querySelectorAll('[data-buka]').forEach(t => t.onclick = () => bukaCatat(t.dataset.buka));
+$('btnForm').onclick = () => form(0);
+$('daftar').onclick = async e => {
+  const { ubah, hapus } = e.target.dataset;
+  if (ubah) form(+ubah);
+  if (hapus && await TB.tanya('Hapus catatan ini?', 'Stoknya ikut dihitung ulang.') && await TB.panggil('hapusMutasi', { id: +hapus })) muat();
+};
+$('jenis').onclick = e => {
+  if (e.target.dataset.j === undefined) return;
+  jenis = e.target.dataset.j;
+  document.querySelectorAll('[data-j]').forEach(t => t.setAttribute('aria-pressed', t === e.target));
+  cari();
+};
+$('cari').oninput = cari;
+$('btnTutup').onclick = TB.tutup;
+document.onkeydown = e => {
+  if (document.querySelector('dialog')) return;
+  if (e.key === '/' && !['INPUT', 'SELECT'].includes(document.activeElement.tagName)) { e.preventDefault(); $('cari').focus(); }
+  if (e.key === 'Escape') { e.preventDefault(); if (TB.adaLaci()) tutupCatat(); else if ($('cari').value) { $('cari').value = ''; cari(); } else TB.tutup(); }
+};
+muat();
+</script>
+</body>
+</html>

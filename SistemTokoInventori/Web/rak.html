@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Data Rak</title>
+<link rel="stylesheet" href="app.css">
+<style>.baris-orang { grid-template-columns: 60px minmax(0, 1fr) 220px 60px; }</style>
+</head>
+<body>
+<header class="atas"><img class="maskot" src="ilustrasi/rak.png" alt=""><div><h1>Data Rak</h1><div class="sub">Kapasitas dihitung per slot, paling banyak 100%</div></div>
+  <div class="isi-kanan"><button class="tombol-gelap" id="btnTutup">Tutup <kbd>Esc</kbd></button></div></header>
+<main class="dua">
+  <section class="kiri">
+    <div class="alat">
+      <label class="kotak-cari"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="cari" type="search" maxlength="100" placeholder="Cari kode atau nama rak   ( / )" autocomplete="off"></label>
+      <span id="urut" style="display:flex;gap:6px"><button class="chip" data-u="nama" aria-pressed="true">Nama</button><button class="chip" data-u="persen" aria-pressed="false">Paling penuh</button></span>
+      <button class="tombol utama khusus-pemilik" id="btnTambah">+ Rak</button>
+    </div>
+    <div class="gulung" id="daftar"></div>
+  </section>
+  <aside class="kanan" id="rinci"></aside>
+</main>
+<script src="app.js"></script>
+<script>
+let barang = [];
+const halaman = {
+  entri: 'entriRak',
+  hapus: 'hapusRak',
+  ubahPemilik: true,
+  async muat() { const d = await TB.panggil('gudang'); barang = d.barang; return d.rak.map(r => ({ ...r, persen: TB.persenRak(r) })); },
+  teksCari: r => `${r.kode} ${r.nama}`,
+  ikon: r => `<span class="label-rak" style="font-size:14px;text-align:center${r.jenis === 'Bad stock' ? ';background:#FDECEA;border-color:#F3B8B1;color:#B42318' : ''}">${TB.esc(r.kode)}</span>`,
+  ket: r => r.jenis === 'Bad stock' ? 'Tempat barang cacat' : `${r.barang} jenis barang`,
+  baris: r => `<span>${TB.batang(r.persen)}<small style="margin-top:5px">${r.terisi} dari ${r.kapasitas} slot</small></span><b class="angka" style="color:${r.persen >= 90 ? TB.warnaIsi(r.persen) : 'inherit'}">${r.persen}%</b>`,
+  async rinci(r) {
+    const bad = r.jenis === 'Bad stock', isi = barang.filter(b => bad ? b.cacat > 0 : b.idRak === r.id).sort((a, b) => b.slot - a.slot);
+    return `<div style="margin-top:18px">${TB.batang(r.persen)}</div><div class="kontak" style="margin-top:6px">Terisi ${r.persen}%, sisa ${r.kapasitas - r.terisi} slot.${r.persen >= 100 ? ' Penuh.' : r.persen >= 90 ? ' Hampir penuh.' : ''}</div><div class="sub-judul">Isi rak</div>` +
+      (isi.map(b => `<div class="baris-kecil"><img src="${TB.esc(b.gambar)}" alt=""><div class="isi"><b>${TB.esc(b.nama)}</b><small>${TB.angka(bad ? b.cacat : b.stok)} ${TB.esc(b.satuan)}</small></div>${bad ? b.slotCacat : b.slot} slot</div>`).join('') || '<div class="kontak">Kosong.</div>');
+  },
+};
+</script>
+<script src="daftar.js"></script>
+</body>
+</html>

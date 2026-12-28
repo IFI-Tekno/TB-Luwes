@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Data Barang</title>
+<link rel="stylesheet" href="app.css">
+<style>.baris-orang { grid-template-columns: 56px minmax(0, 1fr) 60px 120px 150px; }</style>
+</head>
+<body>
+<header class="atas"><img class="maskot" src="ilustrasi/gudang.png" alt=""><div><h1>Data Barang</h1><div class="sub">Letak, stok, dan ramalan tiap barang</div></div>
+  <div class="isi-kanan"><button class="tombol-gelap" id="btnTutup">Tutup <kbd>Esc</kbd></button></div></header>
+<main class="dua">
+  <section class="kiri">
+    <div class="alat">
+      <label class="kotak-cari"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="cari" type="search" maxlength="100" placeholder="Cari nama, kode, atau rak   ( / )" autocomplete="off"></label>
+      <span id="urut" style="display:flex;gap:6px"><button class="chip" data-u="nama" aria-pressed="true">Nama</button><button class="chip" data-u="stok" aria-pressed="false">Stok</button><button class="chip" data-u="saranBeli" aria-pressed="false">Perlu dibeli</button></span>
+      <button class="tombol utama " id="btnTambah">+ Barang</button>
+    </div>
+    <div class="gulung" id="daftar"></div>
+  </section>
+  <aside class="kanan" id="rinci"></aside>
+</main>
+<script src="app.js"></script>
+<script>
+const halaman = {
+  entri: 'entriBarang',
+  hapus: 'hapusBarang',
+  muat: async () => (await TB.panggil('gudang')).barang,
+  teksCari: b => `${b.nama} ${b.kode} ${b.rak}`,
+  ikon: (b, besar) => `<img src="${TB.esc(b.gambar)}" alt="" style="width:${besar ? 84 : 56}px;height:${besar ? 66 : 42}px;object-fit:contain;background:${TB.kategori[b.kategori][2]};border-radius:10px">`,
+  ket: b => [b.kode, b.supplier].filter(Boolean).join(' · '),
+  baris: b => `<span class="label-rak">${TB.esc(b.rak)}</span><span><b class="angka">${TB.angka(b.stok)} ${TB.esc(b.satuan)}</b>${TB.lencanaStok(b)}</span><span><small>${TB.ramalan(b)}</small>${b.cacat ? `<span class="lencana bahaya">${TB.angka(b.cacat)} bad stock</span>` : ''}</span>`,
+  async rinci(b) {
+    const m = await TB.panggil('mutasi', { idBarang: b.id });
+    return `<div class="angka-dua"><div><small>Stok bagus</small><b>${TB.angka(b.stok)}</b> ${TB.esc(b.satuan)}<small>minimum ${TB.angka(b.minStok)}</small></div><div><small>Bad stock</small><b>${TB.angka(b.cacat)}</b> ${TB.esc(b.satuan)}</div>
+      <div><small>Rak ${TB.esc(b.rak)}</small><b>${b.slot}</b> slot<small>${TB.angka(b.isiPerSlot)} ${TB.esc(b.satuan)} per slot</small></div><div><small>Harga beli</small><b>${TB.rp(b.hargaBeli)}</b></div></div>
+      <div class="kontak">${TB.ramalan(b)}.${b.saranBeli ? ` Saran beli ${TB.angka(b.saranBeli)} ${TB.esc(b.satuan)}.` : ''}</div>
+      <div class="sub-judul">Keluar masuk terakhir</div>` + (m.slice(0, 15).map(TB.barisMutasi).join('') || '<div class="kontak">Belum ada catatan.</div>');
+  },
+};
+</script>
+<script src="daftar.js"></script>
+</body>
+</html>

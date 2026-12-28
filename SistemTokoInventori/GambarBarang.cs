@@ -26,9 +26,8 @@ namespace SistemTokoInventori
             new[] { "kayu", "kayu", "triplek", "papan", "reng", "balok" },
         };
 
-        public static string Kategori(string nama, string tipe)
+        public static string Kategori(string nama)
         {
-            if (tipe == "Jasa") return "jasa";
             string n = nama.ToLower();
             var cocok = DaftarKategori.FirstOrDefault(k => k.Skip(1).Any(n.Contains));
             return cocok == null ? "umum" : cocok[0];

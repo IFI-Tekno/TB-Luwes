@@ -14,6 +14,7 @@ namespace SistemTokoInventori
         // ---------- Dipanggil tombol di menu. Hasil: keterangan untuk pengguna, "" bila dibatalkan ----------
         public static string PilihLaluSimpan(Form induk)
         {
+            Akun.HanyaPemilik();
             using (var dlg = new SaveFileDialog { Filter = Filter, FileName = "TB-Luwes-" + DateTime.Now.ToString("yyyy-MM-dd-HHmm") + ".db" })
             {
                 if (dlg.ShowDialog(induk) != DialogResult.OK) return "";
@@ -24,11 +25,13 @@ namespace SistemTokoInventori
 
         public static string PilihLaluPulihkan(Form induk)
         {
+            Akun.HanyaPemilik();
             using (var dlg = new OpenFileDialog { Filter = Filter })
             {
                 if (dlg.ShowDialog(induk) != DialogResult.OK) return "";
                 if (!Ui.Yakin("Ganti semua data sekarang dengan isi " + Path.GetFileName(dlg.FileName) + "?")) return "";
                 string hasil = "Data dipulihkan. Data sebelumnya disimpan di folder cadangan, file " + Pulihkan(dlg.FileName) + ".";
+                Akun.Keluar();   // daftar penggunanya ikut berganti, jadi harus masuk lagi
                 using (var db = new Db())
                     return Aturan.Periksa(db).Count == 0 ? hasil : hasil + " Ada isi yang tidak sesuai aturan, klik Periksa data.";
             }
@@ -55,7 +58,7 @@ namespace SistemTokoInventori
             string pengaman = "sebelum-pulih-" + DateTime.Now.ToString("yyyyMMdd-HHmmss-fff") + ".db";
             Simpan(Path.Combine(folder, pengaman));
 
-            // 3. Timpa data sekarang, lalu sesuaikan bila cadangannya dari versi lama
+            // 3. Timpa data sekarang
             try
             {
                 Salin(asal, ConnectionManager.FileDb);
@@ -82,7 +85,7 @@ namespace SistemTokoInventori
             {
                 using (var conn = ConnectionManager.Buka(file))
                 using (var utuh = new SQLiteCommand("PRAGMA integrity_check", conn))
-                using (var tabel = new SQLiteCommand("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name IN ('Pelanggan', 'Supplier', 'Item', 'Transaksi', 'Detail_Transaksi')", conn))
+                using (var tabel = new SQLiteCommand("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name IN ('Pengguna', 'Supplier', 'Rak', 'Barang', 'Mutasi')", conn))
                     return (string)utuh.ExecuteScalar() == "ok" && (long)tabel.ExecuteScalar() == 5;
             }
             catch (SQLiteException) { return false; }   // bukan file SQLite
